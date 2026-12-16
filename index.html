@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijital kaza tutanağı prototipi</title>
+<meta name="claude:search" content="Tıklanabilir mobil uygulama prototipi: maddi hasarlı trafik kazasında poliçe yükleme, yapay zekâ ile bilgi çıkarımı, QR kod ile sürücü eşleşmesi, sesli beyan, yapılandırılmış beyan ve kural motoruyla çelişki ve ihlal önerisi, kroki şablonu, 12 maddelik tutanak onayı ve yol yardım adımları telefon çerçevesinde gösterilir. Yanda adım listesi ve 5 dakika hedefli kronometre bulunur. Kaza tespit tutanağı uygulaması demosu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1624);--ink:light-dark(#11273f,#e8edf4);--mut:light-dark(#5b6676,#9aa7b8);--line:light-dark(#e3e6eb,#22324a);--bordo:#8a2432;--navy:#11273f;--warn:#f2a900;--ok:#1f7a3a;--soft:light-dark(#f7eef0,#2a1820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,44px)}
+.top p{margin:6px 0 0;color:#c9d3e0;max-width:62ch}
+.tag{display:inline-block;background:var(--bordo);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+</style>
+<header class="top">
+  <div>
+    <h1>Dijital kaza tutanağı</h1>
+    <p>Maddi hasarlı kazada iki sürücünün tutanağı telefondan, yaklaşık 5 dakikada tamamlaması için tasarlanan uygulamanın tıklanabilir prototipi.</p>
+  </div>
+  <span class="tag">Bitirme Çalışması I · prototip</span>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,56px);max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.side{order:2}}
+.side h2{font-size:22px;margin-bottom:12px}
+.steps{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:6px}
+.steps button{width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:10px 12px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink)}
+.steps button[aria-current=step]{background:var(--soft);border-color:var(--bordo)}
+.steps .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:600;font-size:14px}
+.steps button[aria-current=step] .n{background:var(--bordo);color:#fff}
+.steps .done .n{background:var(--ok);color:#fff}
+.steps small{display:block;color:var(--mut);font-size:13px}
+.clock{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
+.clock b{font:700 40px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:6px;background:var(--line);margin:10px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.legend{font-size:14px;color:var(--mut);display:grid;gap:8px}
+.legend span{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:600;font-size:13px;margin-right:6px}
+.real{background:#dcefdc;color:#14532d}.sim{background:#fde8b4;color:#6b4a00}
+</style>
+<div class="wrap">
+<aside class="side">
+  <div class="clock" aria-live="polite">
+    <div style="color:var(--mut);font-size:14px">Tutanak süresi · hedef ≤ 05:00</div>
+    <b id="clk">00:00</b>
+    <div class="bar"><i id="clkbar"></i></div>
+    <div id="clknote" style="font-size:14px;color:var(--mut)">"Yeni tutanak" ile başlar, iki taraf onayında durur.</div>
+  </div>
+  <h2>Akış</h2>
+  <ol class="steps" id="steps"></ol>
+  <div class="legend">
+    <div><span class="real">Gerçek</span>Poliçe alanları, prototip Python hattımızın iki gerçek poliçeden ürettiği çıktıdır; web sürümünde tüm kişisel veriler tamamen maskelenmiştir.</div>
+    <div><span class="real">Kurallar</span>Çelişki ve ihlal önerisi, Python kural motorumuzdaki kurallarla aynı mantıkla hesaplanır (27/27 test).</div>
+    <div><span class="sim">Simülasyon</span>QR eşleşme, ses kaydı, onay ve yol yardım adımları Bitirme II'de geliştirilecek; burada örnek verilerle gösterilir.</div>
+  </div>
+</aside>
+
+<style>
+.stage{display:grid;place-items:start center}
+.phone{width:min(390px,100%);height:min(800px,calc(100dvh - 40px));min-height:640px;background:#0b0f16;border-radius:46px;padding:12px;box-shadow:0 30px 60px -20px rgba(17,39,63,.45),inset 0 0 0 2px #2b3442}
+.scr{height:100%;background:#f6f7f9;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;color:#11273f;color-scheme:light}
+.sb{display:flex;justify-content:space-between;padding:12px 26px 4px;font:600 14px Inter,sans-serif}
+.sb .isl{width:96px;height:26px;background:#0b0f16;border-radius:20px;margin-top:-4px}
+.ah{display:flex;align-items:center;gap:10px;padding:8px 18px 12px;border-bottom:1px solid #e3e6eb;background:#fff}
+.ah button{border:0;background:#eef0f3;border-radius:10px;width:40px;height:40px;font-size:20px;color:#11273f}
+.ah h3{font-size:19px;flex:1}
+.ah .st{font-size:13px;color:#5b6676}
+.body{flex:1;overflow-y:auto;padding:16px 16px 20px;display:grid;gap:12px;align-content:start}
+.foot{padding:12px 16px 18px;background:#fff;border-top:1px solid #e3e6eb;display:grid;gap:8px}
+.btn{border:0;border-radius:14px;min-height:52px;padding:12px 16px;font-weight:600;font-size:16px;background:#8a2432;color:#fff;width:100%}
+.btn.sec{background:#eef0f3;color:#11273f}
+.btn.navy{background:#11273f}
+.btn:disabled{opacity:.45;cursor:default}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:16px;padding:14px}
+.card h4{margin:0 0 8px;font:600 15px Inter,sans-serif;color:#11273f}
+.muted{color:#5b6676;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f1f4;font-size:14px}
+.row:last-child{border:0}
+.row span:first-child{color:#5b6676}
+.row span:last-child{text-align:right;font-weight:500}
+.ok{color:#1f7a3a}.bad{color:#b42318}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px}
+.pill-real{background:#dcefdc;color:#14532d}.pill-sim{background:#fde8b4;color:#6b4a00}
+.warn{background:#fff6dc;border:1px solid #f2c94c;border-radius:12px;padding:10px 12px;font-size:14px}
+.fld{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:2px solid #f2c94c;border-radius:10px;background:#fffdf5;color:#11273f}
+.prog{display:grid;gap:8px}
+.prog div{display:flex;gap:10px;align-items:center;font-size:15px}
+.prog i{width:22px;height:22px;border-radius:50%;border:3px solid #d1d5db;flex:none}
+.prog .on i{border-color:#8a2432;border-right-color:transparent;animation:spin .8s linear infinite}
+.prog .fin i{border-color:#1f7a3a;background:#1f7a3a}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{background:#11273f;color:#fff;border-radius:20px;padding:20px}
+.hero p{color:#c9d3e0;margin:6px 0 0;font-size:15px}
+.qr{display:grid;place-items:center;background:#fff;border-radius:16px;padding:16px;border:1px solid #e3e6eb}
+.qr #qrbox{width:200px;height:200px;display:grid;place-items:center}
+.code{font:700 30px/1 "Inter Tight",sans-serif;letter-spacing:.12em;text-align:center;margin-top:8px}
+.wave{display:flex;gap:4px;align-items:center;justify-content:center;height:56px}
+.wave b{width:5px;border-radius:3px;background:#8a2432;height:10px}
+.wave.rec b{animation:wv .9s ease-in-out infinite}
+@keyframes wv{50%{height:46px}}
+.quote{background:#f6f7f9;border-radius:12px;padding:10px 12px;font-size:14px}
+.formal{background:#eef6ee;border-left:4px solid #1f7a3a;border-radius:8px;padding:10px 12px;font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:8px 0}
+.chk input{width:22px;height:22px;flex:none;accent-color:#8a2432}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px;color:#11273f}
+.seg button[aria-pressed=true]{background:#11273f;color:#fff;border-color:#11273f}
+.k svg{width:100%;height:auto;display:block;border-radius:12px}
+.tut{font-size:13px}
+.tut .sec{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid #f0f1f4}
+.tut .sec:last-child{border:0}
+.tut .no{width:24px;height:24px;border-radius:6px;background:#11273f;color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px}
+.tow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.done-hero{background:#1f7a3a;color:#fff;border-radius:20px;padding:18px}
+</style>
+<section class="stage">
+  <div class="phone" role="region" aria-label="Uygulama ekranı">
+    <div class="scr">
+      <div class="sb"><span id="time">09:41</span><span class="isl"></span><span>5G ▮▮▮</span></div>
+      <div class="ah"><button id="back" aria-label="Geri">‹</button><h3 id="ttl"></h3><span class="st" id="stp"></span></div>
+      <div class="body" id="body"></div>
+      <div class="foot" id="foot"></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const STEPS=[
+  ["Başlangıç","Kaza anı, ana ekran"],
+  ["Poliçe yükleme","AI ile alan çıkarımı"],
+  ["QR eşleşme","Karşı sürücüyle bağlan"],
+  ["Sesli beyan","Şema + kurallı çelişki / ihlal"],
+  ["Kroki şablonu","Kaza tipine göre"],
+  ["Tutanak ve onay","12 madde, iki taraf onayı"],
+  ["Yol yardım","Tek buton: konum + asistans"]];
+// Gerçek çıktı: data/processed/kaza_oturumu.json (maskeli)
+const A={ad:"S*** A",tc:"***********",plaka:"34 ** ***",arac:"TOGG T10X V2 RWD Uzun Menzil",vin:"NL1**************",tarz:"Otomobil",sirket:null,acente:"*****",police:"********",bas:"25.03.2026",bit:"25.03.2027"};
+const B={ad:"S*** B",tc:null,plaka:"34 *** ***",arac:"Renault Clio Icon 1.0 TCe X-Tronic",vin:"VF1**************",tarz:"Otomobil",sirket:"Hepiyi Sigorta A.Ş.",acente:"******",police:"***************",bas:"31.03.2024",bit:"31.03.2025"};
+const S={step:0,max:0,t0:null,tEnd:null,ext:0,sirketA:"",paired:false,code:"",exp:120,recA:0,recB:0,formal:false,viol:true,bRed:false,kroki:0,okA:false,okB:false,tow:0,timers:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const later=(f,ms)=>{const t=setTimeout(f,ms);S.timers.push(t)};
+const clear=()=>{S.timers.forEach(clearTimeout);S.timers=[]};
+const row=(k,v,cls)=>`<div class="row"><span>${esc(k)}</span><span class="${cls||""}">${v}</span></div>`;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
+
+function go(n){clear();S.step=n;S.max=Math.max(S.max,n);render()}
+
+function steps(){
+  $("steps").innerHTML=STEPS.map((s,i)=>`<li class="${i<S.max||(i===6&&S.tow===2)?"done":""}"><button data-go="${i}" ${i===S.step?'aria-current="step"':""} ${i>S.max?"disabled":""}><span class="n">${i<S.max&&i!==S.step?"✓":i+1}</span><span>${s[0]}<small>${s[1]}</small></span></button></li>`).join("");
+}
+
+const V={
+0(){return{t:"Kaza tutanağı",b:`
+  <div class="hero"><h2 style="font-size:26px">Kaza mı yaptınız?</h2><p>Önce güvenli bir yere geçin, dörtlüleri yakın. Yaralı varsa 112'yi arayın; bu uygulama yalnızca maddi hasarlı kazalar içindir.</p></div>
+  <div class="card"><h4>Tutanakta neler otomatik?</h4>
+    ${row("Sürücü, araç, poliçe bilgisi","Poliçe PDF'inden")}${row("Karşı taraf bilgisi","QR ile")}${row("Kazanın anlatımı","Sesli beyandan")}${row("Çelişki / ihlal önerisi","Kural motorundan")}${row("Kroki","Kaza tipinden (şablon)")}</div>
+  <div class="card"><h4>Kayıtlı poliçem</h4><div class="muted">Henüz poliçe yüklenmedi.</div></div>`,
+ f:`<button class="btn" data-act="start">Yeni tutanak başlat</button><button class="btn sec" data-go="6">Sadece yol yardım çağır</button>`}},
+
+1(){
+  const stages=["Tam metin okunuyor (taranmışsa PDF doğrudan modele)","TCKN maskeleniyor → Gemini: alan + kanıt alıntısı","Doğrulanıyor (TCKN, VIN, kanıt kaynakta var mı?)"];
+  if(S.ext<4){return{t:"Poliçe yükleme",b:`
+    <div class="card"><h4>Trafik sigortası poliçeniz</h4><div class="muted">PDF yükleyin ya da kamerayla tarayın. Bilgiler otomatik doldurulur, siz kontrol edersiniz.</div></div>
+    <label class="card" style="display:grid;gap:6px;text-align:center;border-style:dashed;cursor:pointer" for="pdf"><b>PDF seç</b><span class="muted">Seçilen dosya cihazda kalır; bu demoda örnek poliçe işlenir.</span><input type="file" id="pdf" accept="application/pdf" style="display:none"></label>
+    ${S.ext>0?`<div class="card prog">${stages.map((s,i)=>`<div class="${S.ext>i+1?"fin":S.ext===i+1?"on":""}"><i></i>${s}</div>`).join("")}</div>`:""}`,
+    f:`<button class="btn" data-act="extract" ${S.ext?"disabled":""}>Örnek poliçeyi işle</button>`}}
+  return{t:"Poliçe bilgileri",b:`
+    <div class="card"><h4>Çıkarılan bilgiler <span class="chip pill-real">Gerçek çıktı</span></h4>
+      ${row("Sigortalı",A.ad)}${row("T.C. kimlik",A.tc+" · maskeli")}${row("Plaka",A.plaka)}${row("Marka / model",A.arac)}
+      ${row("Şasi no (VIN)",A.vin+" ✓","ok")}${row("Poliçe no",A.police)}${row("Acente",A.acente)}${row("Geçerlilik",A.bas+" – "+A.bit+" ✓","ok")}${row("Dış servise giden metin","TCKN maskeli (KVKK m.9)")}</div>
+    <div class="card"><h4>Kontrol etmeniz gereken alan</h4>
+      <div class="warn"><b>Sürüm 1 (güz testi):</b> modele yalnızca ilk 4000 karakter gitti; unvan 2. sayfa sonunda kaldığı için alan boş döndü. Model tahmin yürütmedi.</div>
+      <div class="muted" style="margin-top:8px"><b>Sürüm 2:</b> poliçenin tamamı gönderilir; her alan için belgeden kanıt alıntısı istenir ve kaynakta aranır. Unvanın tam metinde bulunduğu birim testiyle doğrulandı.</div>
+      <label class="muted" for="sirket" style="display:block;margin:10px 0 4px">Sigorta şirketi</label>
+      <input class="fld" id="sirket" value="${esc(S.sirketA)}" placeholder="Şirket adını yazın"></div>`,
+    f:`<button class="btn" data-go="2" ${S.sirketA.trim()?"":"disabled"} id="n1">Bilgiler doğru, devam</button><button class="btn sec" data-act="fill">Sürüm 2: tam metinden doldur</button>`}
+},
+
+2(){
+  if(!S.paired)return{t:"Karşı sürücüyle eşleş",b:`
+    <div class="card"><h4>Karşı sürücü bu kodu okutsun <span class="chip pill-sim">Simülasyon</span></h4><div class="muted">Kod tek kullanımlık ve 2 dakika geçerli. Okutamazsa 6 haneli kodu girer.</div></div>
+    <div class="qr"><div id="qrbox" aria-label="Eşleşme karekodu"></div><div class="code">${S.code}</div><div class="muted" id="exp">Geçerlilik: ${fmt(S.exp)}</div></div>`,
+    f:`<button class="btn" data-act="pair">B sürücüsü kodu okuttu</button>`};
+  const old=true;
+  return{t:"Eşleşme tamam",b:`
+    <div class="card"><h4>B aracı bağlandı <span class="chip pill-real">Gerçek çıktı</span></h4>
+      ${row("Sigortalı",B.ad)}${row("T.C. kimlik","çıkarılamadı (poliçede maskeli)","bad")}${row("Plaka",B.plaka)}${row("Marka / model",B.arac)}${row("Şasi no (VIN)",B.vin+" ✓","ok")}${row("Sigorta şirketi",B.sirket)}${row("Poliçe no",B.police)}${row("Geçerlilik",B.bas+" – "+B.bit,"bad")}</div>
+    <div class="warn"><b>Poliçe süresi dolmuş görünüyor.</b> Gerçek kullanımda tutanak tutulamaz, polis çağrılmalıdır. Bu demo, geliştirme/test modunda devam ediyor.</div>
+    <div class="card"><h4>Eşleşme kaydı</h4>${row("Oturum","#"+S.code.replace(/\D/g,""))}${row("Yetki","Her sürücü yalnızca bu kaza kaydını görür (Supabase RLS)")}</div>`,
+    f:`<button class="btn" data-go="3">Beyanlara geç</button>`}
+},
+
+3(){
+  const qa="Kavşakta yeşil ışıkta düz gidiyordum. Sağdan gelen araç kırmızıda geçip benim sağ ön çamurluğuma çarptı.";
+  const qb=S.bRed?"Ben kırmızıda geçtim, fark etmedim. Karşıdaki araç sol önüme vurdu.":"Ben sarı ışıkta geçiyordum, karşıdaki araç hızlı geldi ve sol önüme vurdu.";
+  const fa="A aracı sürücüsü olarak kavşakta yeşil ışıkta seyir halindeyken, sağ taraftan kırmızı ışıkta kavşağa giren B aracı, aracımın sağ ön çamurluk kısmına çarpmıştır.";
+  const fb=S.bRed?"B aracı sürücüsü olarak kavşağa kırmızı ışıkta girdiğimi, A aracının aracımın sol ön kısmına çarptığını beyan ederim.":"B aracı sürücüsü olarak kavşağa sarı ışıkta girdiğimi, A aracının yüksek hızla gelerek aracımın sol ön kısmına çarptığını beyan ederim.";
+  const rec=(who,st,q)=>`<div class="card"><h4>${who} sürücüsü <span class="chip pill-sim">Simülasyon</span></h4>
+     <div class="wave ${st===1?"rec":""}">${"<b></b>".repeat(16)}</div>
+     ${st===2?`<div class="quote">“${q}”</div>`:`<button class="btn ${st===1?"sec":"navy"}" data-act="rec${who}" ${st===1?"disabled":""}>${st===1?"Dinleniyor…":"● Konuşarak anlat"}</button>`}</div>`;
+  let b=rec("A",S.recA,qa)+rec("B",S.recB,qb);
+  const tag=(t)=>t==="uzlaşı"?`<span class="chip pill-real">uzlaşı</span>`:t==="çelişki"?`<span class="chip" style="background:#fde2e1;color:#8a2432">çelişki</span>`:`<span class="chip pill-sim">tek taraflı</span>`;
+  const bIsik=S.bRed?["kırmızı","uzlaşı"]:["A: kırmızı · B: sarı","çelişki"];
+  const F=[["Kaza yeri","kavşak (ışıklı)","uzlaşı"],["A · ışık","yeşil","tek taraflı"],["A · manevra","düz gidiş","tek taraflı"],["B · ışık",bIsik[0],bIsik[1]],["İlk darbe","A sağ ön · B sol ön","uzlaşı"]];
+  if(S.formal){
+    b+=`<div class="card"><h4>Yapılandırılmış beyan <span class="chip pill-real">Kurallar</span></h4>${F.map(f=>row(f[0],esc(f[1])+" "+tag(f[2]))).join("")}<div class="muted" style="margin-top:6px">LLM yalnızca anlatımı bu şemaya çevirir; her alan anlatımdan bir kanıt alıntısına dayanır.</div></div>`;
+    b+=S.bRed?`<div class="card"><h4>7. madde · İhlal önerisi</h4><label class="chk"><input type="checkbox" id="viol" ${S.viol?"checked":""}><span>B aracı: <b>Madde 1 · kırmızı ışık ihlali</b><br><span class="muted">Dayanak: iki sürücü de aynı şeyi söylüyor (uzlaşı). Öneri bağlayıcı değildir, kusur oranı belirlenmez; taraflar onaylarsa işaretlenir.</span></span></label></div>`
+      :`<div class="warn"><b>Çelişki: B aracının ışık durumu.</b> A "B kırmızıda geçti", B "sarıda geçtim" diyor. Kural gereği <b>çelişkili olguya ihlal önerisi üretilmez</b>; 7. madde taraflarca elle işaretlenir.</div>
+      <button class="btn sec" data-act="bred" style="margin-top:10px">Karşılaştır: B de “kırmızıda geçtim” deseydi?</button>`;
+    b+=`<div class="card"><h4>Tutanak diline dönüştürüldü</h4><div class="formal">${fa}</div><div class="formal" style="margin-top:8px">${fb}</div><div class="muted" style="margin-top:6px">Model beyanda olmayan bilgi eklemez; metni taraflar onaylar.</div></div>`;
+  }
+  return{t:"Kazayı anlatın",b,f:S.formal?`<button class="btn" data-go="4">Krokiye geç</button>`:`<button class="btn" data-act="formal" ${S.recA===2&&S.recB===2?"":"disabled"}>Beyanları analiz et</button>`}
+},
+
+4(){
+  const P=["Kavşakta yandan","Arkadan çarpma","Şerit değiştirme"];
+  return{t:"Kaza krokisi",b:`
+    <div class="card"><h4>Kaza tipi <span class="chip pill-real">Kural motoru önerdi: kavşakta yandan</span></h4><div class="seg">${P.map((p,i)=>`<button data-k="${i}" aria-pressed="${S.kroki===i}">${p}</button>`).join("")}</div></div>
+    <div class="card k">${kroki(S.kroki)}</div>
+    <div class="card">${row("Konum","İstanbul · GPS (örnek)")}${row("Şablon","Kaza tipinden; kullanıcı düzeltebilir")}${row("A ilk darbe",["Sağ ön","Ön","Sol ön"][S.kroki])}${row("B ilk darbe",["Sol ön","Arka","Sağ yan"][S.kroki])}</div>`,
+    f:`<button class="btn" data-go="5">Tutanağı oluştur</button>`}
+},
+
+5(){
+  const now=new Date();const d=now.toLocaleDateString("tr-TR"),h=now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+  const secs=[["Kaza tarihi ve saati",d+" · "+h],["Kaza yeri","İstanbul · GPS konumu (örnek)"],["Görgü tanıkları","Yok"],["Sürücü bilgileri","A: "+A.ad+" · B: "+B.ad],["Araç bilgileri","A: "+A.plaka+" "+A.arac+" · B: "+B.plaka+" "+B.arac],["Trafik sigortası","A: "+(S.sirketA||"—")+" "+A.police+" · B: "+B.sirket+" "+B.police],["İhlal maddeleri",S.bRed&&S.viol?"B: Madde 1 · kırmızı ışık (uzlaşı)":"Öneri yok (çelişki) · taraflarca işaretlenir"],["Yeşil kart","Yok"],["İlk darbe yeri","A: "+["sağ ön","ön","sol ön"][S.kroki]+" · B: "+["sol ön","arka","sağ yan"][S.kroki]],["Kroki","Şablondan: "+["kavşakta yandan","arkadan çarpma","şerit değiştirme"][S.kroki]],["Sürücü görüşleri","Resmi metne dönüştürüldü, iki beyan"],["İmza / onay",(S.okA?"A ✓ ":"A bekliyor ")+(S.okB?"B ✓":"B bekliyor")]];
+  const both=S.okA&&S.okB;
+  return{t:"Kaza tespit tutanağı",b:`
+    ${both?`<div class="done-hero"><h2 style="font-size:22px">Tutanak onaylandı</h2><div style="margin-top:4px">Süre: <b>${fmt((S.tEnd-S.t0)/1000)}</b> · iki onay zaman damgasıyla kaydedildi. PDF oluşturuldu, sigorta şirketlerine iletilmeye hazır.</div></div>`:""}
+    <div class="card tut"><h4>12 maddelik standart tutanak <span class="chip pill-sim">Önizleme</span></h4>${secs.map((s,i)=>`<div class="sec"><span class="no">${i+1}</span><span><b>${esc(s[0])}</b><br><span class="muted">${esc(s[1])}</span></span></div>`).join("")}</div>`,
+    f:both?`<button class="btn" data-go="6">Araç yürümüyor mu? Yol yardım</button>`:`<button class="btn" data-act="okA" ${S.okA?"disabled":""}>${S.okA?"A onayladı ✓":"A olarak onayla"}</button><button class="btn navy" data-act="okB" ${S.okA&&!S.okB?"":"disabled"}>B sürücüsü onayladı</button>`}
+},
+
+6(){
+  return{t:"Yol yardım",b:`
+    <div class="card"><h4>Tek buton <span class="chip pill-sim">Simülasyon</span></h4><div class="muted">Kapsam sadeleştirildi: ayrı çekici modülü yerine konumunuz paylaşılarak poliçenizdeki asistans / yol yardım hattı aranır.</div>
+      ${row("Konum","İstanbul · GPS (örnek)")}${row("Plaka",A.plaka)}${row("Poliçe",(S.sirketA||"—")+" · "+A.police)}</div>
+    ${S.tow===1?`<div class="card prog"><div class="on"><i></i>Konum paylaşılıyor…</div></div>`:""}
+    ${S.tow===2?`<div class="done-hero"><h2 style="font-size:20px">Konum paylaşıldı</h2><div style="margin-top:4px">Asistans hattı aranıyor (simülasyon). Araç yoldan kaldırılınca trafik açılır.</div></div>`:""}`,
+    f:S.tow===2?`<button class="btn sec" data-act="reset">Demoyu baştan başlat</button>`:`<button class="btn" data-act="tow" ${S.tow?"disabled":""}>Konumu paylaş ve yol yardımı ara</button>`}
+}};
+
+function kroki(i){
+  const car=(x,y,r,c,l)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-17" y="-30" width="34" height="60" rx="9" fill="${c}"/><rect x="-12" y="-18" width="24" height="13" rx="3" fill="#cfe3f5"/><rect x="-12" y="12" width="24" height="9" rx="3" fill="#cfe3f5" opacity=".7"/><text x="0" y="5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="Inter,sans-serif" transform="rotate(${-r})">${l}</text></g>`;
+  const arrow=(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="4" stroke-dasharray="7 6" marker-end="url(#ah${c==="#8a2432"?"r":"n"})"/>`;
+  const boom=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0-16L5-6 16-8 8 2 14 13 2 8-4 17-6 6-17 7-9-2-15-12-4-7Z" fill="#f2a900" stroke="#b45309" stroke-width="1.5"/></g>`;
+  const defs=`<defs><marker id="ahr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#8a2432"/></marker><marker id="ahn" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#11273f"/></marker></defs>`;
+  let road,scene;
+  if(i===0){
+    road=`<rect width="320" height="260" fill="#cfe7c4"/><rect x="120" y="0" width="80" height="260" fill="#5b6470"/><rect x="0" y="90" width="320" height="80" fill="#5b6470"/><line x1="160" y1="0" x2="160" y2="88" stroke="#fff" stroke-width="3" stroke-dasharray="12 10"/><line x1="160" y1="172" x2="160" y2="260" stroke="#fff" stroke-width="3" stroke-dasharray="12 10"/><line x1="0" y1="130" x2="118" y2="130" stroke="#fff" stroke-width="3" stroke-dasharray="12 10"/><line x1="202" y1="130" x2="320" y2="130" stroke="#fff" stroke-width="3" stroke-dasharray="12 10"/><circle cx="214" cy="190" r="7" fill="#1f7a3a"/><circle cx="252" cy="80" r="7" fill="#d92d20"/>`;
+    scene=arrow(180,240,180,190,"#11273f")+car(180,170,0,"#11273f","A")+arrow(300,110,245,110,"#8a2432")+car(222,110,-90,"#8a2432","B")+boom(197,140);
+  }else if(i===1){
+    road=`<rect width="320" height="260" fill="#cfe7c4"/><rect x="100" y="0" width="120" height="260" fill="#5b6470"/><line x1="160" y1="0" x2="160" y2="260" stroke="#fff" stroke-width="3" stroke-dasharray="12 10"/>`;
+    scene=car(190,95,0,"#11273f","A")+arrow(190,250,190,195,"#8a2432")+car(190,165,0,"#8a2432","B")+boom(190,132);
+  }else{
+    road=`<rect width="320" height="260" fill="#cfe7c4"/><rect x="90" y="0" width="140" height="260" fill="#5b6470"/><line x1="160" y1="0" x2="160" y2="260" stroke="#fff" stroke-width="3" stroke-dasharray="12 10"/>`;
+    scene=car(195,110,0,"#11273f","A")+arrow(125,230,160,170,"#8a2432")+car(150,165,20,"#8a2432","B")+boom(172,140);
+  }
+  return `<svg viewBox="0 0 320 260" role="img" aria-label="Kaza krokisi">${defs}${road}${scene}</svg>`;
+}
+
+function render(){
+  const v=V[S.step]();
+  $("ttl").textContent=v.t;$("stp").textContent=(S.step+1)+"/7";
+  $("body").innerHTML=v.b;$("foot").innerHTML=v.f;$("body").scrollTop=0;
+  $("back").style.visibility=S.step?"visible":"hidden";
+  steps();
+  if(S.step===2&&!S.paired)drawQR();
+  const s=$("sirket");if(s)s.addEventListener("input",e=>{S.sirketA=e.target.value;const n=$("n1");if(n)n.disabled=!S.sirketA.trim()});
+  const vi=$("viol");if(vi)vi.addEventListener("change",e=>S.viol=e.target.checked);
+  const pdf=$("pdf");if(pdf)pdf.addEventListener("change",()=>{if(!S.ext)act("extract")});
+}
+
+function drawQR(){
+  const box=$("qrbox");if(!box)return;box.innerHTML="";
+  try{new QRCode(box,{text:"kaza-tutanagi://eslesme/"+S.code,width:200,height:200,colorDark:"#11273f",colorLight:"#ffffff"})}
+  catch(e){box.innerHTML='<div class="muted" style="text-align:center">Karekod burada görünür</div>'}
+  const tick=()=>{if(S.step!==2||S.paired)return;S.exp=Math.max(0,S.exp-1);const e=$("exp");if(e)e.textContent="Geçerlilik: "+fmt(S.exp);if(S.exp)later(tick,1000)};
+  later(tick,1000);
+}
+
+function act(a){
+  if(a==="start"){S.t0=Date.now();S.tEnd=null;go(1)}
+  else if(a==="extract"){S.ext=1;render();later(()=>{S.ext=2;render();later(()=>{S.ext=3;render();later(()=>{S.ext=4;render()},900)},1300)},900)}
+  else if(a==="fill"){S.sirketA="Zurich Sigorta A.Ş.";render()}
+  else if(a==="pair"){S.paired=true;render()}
+  else if(a==="recA"||a==="recB"){const k=a==="recA"?"recA":"recB";S[k]=1;render();later(()=>{S[k]=2;render()},2200)}
+  else if(a==="formal"){S.formal=true;render()}
+  else if(a==="bred"){S.bRed=true;S.viol=true;render()}
+  else if(a==="okA"){S.okA=true;render()}
+  else if(a==="okB"){S.okB=true;S.tEnd=Date.now();render()}
+  else if(a==="tow"){S.tow=1;render();later(()=>{S.tow=2;S.max=6;render()},1600)}
+  else if(a==="reset"){Object.assign(S,{step:0,max:0,t0:null,tEnd:null,ext:0,sirketA:"",paired:false,exp:120,recA:0,recB:0,formal:false,viol:true,bRed:false,kroki:0,okA:false,okB:false,tow:0});S.code=newCode();go(0)}
+}
+
+function newCode(){return String(Math.floor(100000+Math.random()*900000)).replace(/(\d{3})(\d{3})/,"$1 $2")}
+
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g&&!g.disabled){go(+g.dataset.go);return}
+  const k=e.target.closest("[data-k]");if(k){S.kroki=+k.dataset.k;render();return}
+  const a=e.target.closest("[data-act]");if(a&&!a.disabled)act(a.dataset.act);
+});
+$("back").addEventListener("click",()=>{if(S.step)go(S.step-1)});
+document.addEventListener("keydown",e=>{if(e.target.matches("input"))return;if(e.key==="ArrowLeft"&&S.step)go(S.step-1);if(e.key==="ArrowRight"&&S.step<S.max)go(S.step+1)});
+
+setInterval(()=>{
+  const n=new Date();$("time").textContent=n.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+  if(!S.t0)return;const sec=((S.tEnd||Date.now())-S.t0)/1000;
+  $("clk").textContent=fmt(sec);const p=Math.min(100,sec/300*100);const bar=$("clkbar");bar.style.width=p+"%";bar.style.background=sec>300?"#b42318":"#1f7a3a";
+  $("clknote").textContent=S.tEnd?(sec<=300?"Hedefin içinde tamamlandı.":"Hedef aşıldı."):"Süre işliyor…";
+},500);
+
+S.code=newCode();
+render();
+}
+</script>
+</body>
+</html>
