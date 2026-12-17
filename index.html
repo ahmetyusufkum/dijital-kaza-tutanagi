@@ -3,259 +3,217 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dijital kaza tutanağı prototipi</title>
-<meta name="claude:search" content="Tıklanabilir mobil uygulama prototipi: maddi hasarlı trafik kazasında poliçe yükleme, yapay zekâ ile bilgi çıkarımı, QR kod ile sürücü eşleşmesi, sesli beyan, yapılandırılmış beyan ve kural motoruyla çelişki ve ihlal önerisi, kroki şablonu, 12 maddelik tutanak onayı ve yol yardım adımları telefon çerçevesinde gösterilir. Yanda adım listesi ve 5 dakika hedefli kronometre bulunur. Kaza tespit tutanağı uygulaması demosu.">
+<title>Dijital Kaza Tutanağı · İki telefonlu simülasyon</title>
+<meta name="description" content="İki sürücünün kaza tutanağını telefondan birlikte doldurmasını gösteren simülasyon. İZÜ Bilgisayar Mühendisliği Bitirme Çalışması.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1624);--ink:light-dark(#11273f,#e8edf4);--mut:light-dark(#5b6676,#9aa7b8);--line:light-dark(#e3e6eb,#22324a);--bordo:#8a2432;--navy:#11273f;--warn:#f2a900;--ok:#1f7a3a;--soft:light-dark(#f7eef0,#2a1820)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+:root{--bordo:#8a2432;--bordo2:#a8313f;--navy:#11273f;--ink:#1c2430;--mut:#6b7280;--line:#e6e2dc;--bg:#f4f1ec;--ok:#1f7a3a;--okbg:#e7f4ea;--warn:#9a5b00;--warnbg:#fff4e0;--bad:#b42318;--badbg:#fdecea}
+*{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.page{max-width:900px;margin:0 auto;padding:22px 16px 30px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top h1{font-size:22px;margin:0;color:var(--navy);letter-spacing:-.2px}
+.top span{font-size:13px;color:var(--mut)}
+.guide{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 10px 10px 16px;margin:14px 0 18px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.guide .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--bordo);animation:blink 1.2s ease-in-out infinite}
+.guide b{font-weight:600;flex:1;font-size:15px;line-height:1.35}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy);background:#eef1f5;border-radius:999px;padding:5px 11px;font-size:14px}
+.play{border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:9px 14px;white-space:nowrap}
+.play.on{background:var(--bordo)}
+.tabs{display:none;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:600;background:#fff;color:var(--mut);position:relative}
+.tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
+.tabs button.need::after{content:"";position:absolute;top:8px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--bordo)}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:28px;justify-items:center}
+.ph{width:100%;max-width:370px}
+.ph .lbl{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:600;color:var(--navy);margin-bottom:8px;font-size:15px}
+.ph .lbl i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+.phone{height:690px;background:#fff;border-radius:34px;border:7px solid #111;box-shadow:0 22px 50px -22px rgba(17,39,63,.4);display:flex;flex-direction:column;overflow:hidden;transition:box-shadow .3s}
+.ph.act .phone{box-shadow:0 0 0 4px rgba(138,36,50,.3),0 22px 50px -22px rgba(17,39,63,.4)}
+.note{text-align:center;font-size:13px;color:var(--mut);margin-top:18px;line-height:1.5}
+.note a{color:var(--navy)}
+@media (max-width:820px){.tabs{display:flex}.phones{grid-template-columns:1fr}.ph{display:none}.ph.show{display:block}.ph .lbl{display:none}.phone{height:calc(100vh - 230px);min-height:560px}.guide{flex-wrap:wrap}}
+/* telefon içi */
+.hd{margin:14px 20px 0}
+.hdrow{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);min-height:18px}
+.prog{height:4px;background:#eee;border-radius:4px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--bordo);width:0;transition:width .35s}
+.bd{flex:1;overflow:auto;padding:6px 20px 14px}
+.ft{padding:10px 20px 18px;display:grid;gap:6px;border-top:1px solid #f0ede8;min-height:84px;align-content:center}
+h2{font-size:23px;line-height:1.2;margin:10px 0 6px;color:var(--navy);letter-spacing:-.3px}
+p.lead{margin:0 0 14px;color:var(--mut);line-height:1.5;font-size:14.5px}
+.btn{width:100%;min-height:50px;border-radius:14px;border:0;background:var(--bordo);color:#fff;font-weight:600;font-size:15.5px;transition:background .2s}
+.btn:hover{background:var(--bordo2)}
+.btn:disabled{background:#d9d4cd;cursor:default}
+.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--line)}
+.btn.ghost:hover{background:#f7f5f2}
+.hint{animation:hint 1.3s ease-in-out infinite}
+@keyframes hint{50%{box-shadow:0 0 0 6px rgba(138,36,50,.22)}}
+.link{background:none;border:0;color:var(--navy);font-weight:600;font-size:14px;padding:6px;text-decoration:underline;text-underline-offset:3px}
+.wait{text-align:center;color:var(--mut);font-size:14px;line-height:1.4}
+.hero{width:70px;height:70px;border-radius:22px;background:#f8e9eb;display:grid;place-items:center;margin:16px 0 4px}
+.checks{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:11px}
+.checks li{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.4}
+.checks li::before{content:"";flex:none;width:21px;height:21px;border-radius:50%;background:var(--okbg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%231f7a3a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat}
+.fields{display:grid;gap:10px}
+.fld label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:4px;font-weight:500}
+.fld div{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:15px;font-weight:500;color:var(--ink);background:#fbfaf8}
+.fld div:empty{background:#fff}
+.fld.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rows{border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;font-size:14px;border-top:1px solid var(--line);align-items:center}
+.row:first-child{border-top:0}
+.row span{color:var(--mut);flex:none}
+.row b{font-weight:600;text-align:right}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.bad{background:var(--badbg);color:var(--bad)}
+.drop{border:2px dashed #d6d0c7;border-radius:18px;padding:28px 14px;text-align:center;color:var(--mut);font-size:14px}
+.drop b{display:block;color:var(--navy);margin:8px 0 2px;font-size:15.5px}
+.file{display:flex;align-items:center;gap:10px;background:#f6f4f0;border-radius:12px;padding:9px 12px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid #eee;border-top-color:var(--bordo);animation:r .9s linear infinite;margin:34px auto 12px}
+.spin.sm{width:22px;height:22px;border-width:3px;margin:0 auto 8px}
+@keyframes r{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:.35}}
+.center{text-align:center}
+.msg{border-radius:13px;padding:11px 13px;font-size:13.5px;line-height:1.45;margin-top:12px}
+.msg.warn{background:var(--warnbg);color:#6b3f00}
+.msg.bad{background:var(--badbg);color:#7a1a12}
+.msg.ok{background:var(--okbg);color:#14532d}
+.qr{display:grid;place-items:center;margin:4px 0 10px}
+.qr .box{padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff;min-width:150px;min-height:150px;display:grid;place-items:center}
+.code{font-size:28px;font-weight:700;letter-spacing:6px;text-align:center;color:var(--navy);font-variant-numeric:tabular-nums}
+.sub{text-align:center;color:var(--mut);font-size:13px;margin-top:3px}
+.digits{display:flex;gap:7px;justify-content:center;margin:18px 0 6px}
+.digits span{width:40px;height:50px;border-radius:11px;border:2px solid var(--line);display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--navy)}
+.digits span.f{border-color:var(--navy)}
+.talk{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--navy);display:grid;place-items:center}
+.mic.rec{background:var(--bordo);animation:pp 1s ease-in-out infinite}
+.mic.done{background:var(--ok)}
+@keyframes pp{50%{box-shadow:0 0 0 12px rgba(138,36,50,.15)}}
+.wave{display:flex;gap:4px;height:26px;align-items:center}
+.wave i{width:4px;border-radius:2px;background:var(--bordo);animation:w .8s ease-in-out infinite}
+.wave i:nth-child(2n){animation-delay:.2s}.wave i:nth-child(3n){animation-delay:.4s}
+@keyframes w{0%,100%{height:6px}50%{height:24px}}
+.quote{background:#f6f4f0;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;color:#3a3f47;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.chip{font-size:12.5px;background:#eef1f5;color:var(--navy);border-radius:999px;padding:4px 10px;font-weight:500}
+.small{font-size:12.5px;color:var(--mut);width:100%}
+.peer{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.peer i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:13px}
+.peer div{flex:1;min-width:0;line-height:1.35}
+.peer small{color:var(--mut)}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px}
+.tag.same{background:var(--okbg);color:var(--ok)}
+.tag.diff{background:var(--badbg);color:var(--bad)}
+.cmp .row{flex-wrap:wrap}
+.cmp .row>span:first-child{color:var(--ink);font-weight:600}
+.cmp .who{width:100%;font-size:12.5px;color:var(--mut);margin-top:-3px}
+.sug{display:flex;gap:11px;align-items:flex-start;border:2px solid var(--ok);border-radius:15px;padding:12px;margin-top:12px;font-size:14px;line-height:1.4}
+.sug input{width:21px;height:21px;accent-color:var(--ok);margin-top:1px;flex:none}
+.sug small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.seg{display:flex;background:#f1eee9;border-radius:12px;padding:4px;gap:4px;margin:10px 0 4px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 2px;font-size:12px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.kroki svg{width:100%;height:auto;border-radius:15px;display:block}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--bordo)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--bordo);animation:blink 1.2s infinite}
+.big{font-size:40px;font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums;text-align:center;margin:4px 0}
+/* tutanak önizleme */
+.ov{position:fixed;inset:0;background:rgba(17,24,39,.6);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:9}
+.ov.on{display:flex}
+.ovbox{background:#fff;border-radius:16px;max-width:860px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.ovbar{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 14px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;border-radius:16px 16px 0 0;z-index:2}
+.ovbar b{flex:1;color:var(--navy)}
+.ovbar .btn{width:auto;min-height:42px;padding:0 16px;font-size:14px}
+#doc{padding:18px;background:#e9e6e1;border-radius:0 0 16px 16px;overflow:auto}
+.a4{width:794px;margin:0 auto;background:#fff;padding:28px 34px;font-size:10.5px;color:#111;line-height:1.35;position:relative}
+.a4 h3{text-align:center;font-size:15px;margin:0 0 2px;letter-spacing:.3px}
+.a4 .st{text-align:center;font-size:9.5px;color:#555;margin-bottom:8px}
+.a4 table{width:100%;border-collapse:collapse;margin-bottom:6px}
+.a4 td,.a4 th{border:1px solid #333;padding:3px 6px;vertical-align:top;text-align:left}
+.a4 th{background:#eee;font-weight:700}
+.a4 .sec{background:#11273f;color:#fff;font-weight:700;padding:3px 6px;margin:7px 0 0;font-size:10.5px}
+.a4 .cb{display:inline-block;width:11px;height:11px;border:1px solid #333;text-align:center;line-height:10px;font-size:10px;font-weight:700}
+.a4 .wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden}
+.a4 .wm span{transform:rotate(-30deg);font-size:58px;font-weight:800;color:rgba(138,36,50,.07);white-space:nowrap}
+.a4 .foot{margin-top:8px;font-size:9px;color:#8a2432;text-align:center}
+.a4 .k svg{width:230px;height:auto}
 </style>
 </head>
 <body>
+<div class="page">
+  <div class="top"><h1>Dijital Kaza Tutanağı</h1><span>İZÜ Bilgisayar Mühendisliği · Bitirme Çalışması · Simülasyon</span></div>
+  <div class="guide" aria-live="polite"><span class="dot"></span><b id="guide"></b><span class="timer" id="tm" hidden>00:00</span><button class="play" id="play">▶ Otomatik oynat</button></div>
+  <div class="tabs"><button data-tab="A" id="tabA">A sürücüsü</button><button data-tab="B" id="tabB">B sürücüsü</button></div>
+  <div class="phones">
+    <section class="ph" id="phA"><div class="lbl"><i style="background:var(--navy)">A</i>A sürücüsünün telefonu</div><div class="phone"><div class="hd"><div class="hdrow"><span id="sA"></span><span>9:41</span></div><div class="prog"><i id="pA"></i></div></div><div class="bd" id="bA"></div><div class="ft" id="fA"></div></div></section>
+    <section class="ph" id="phB"><div class="lbl"><i style="background:var(--bordo)">B</i>B sürücüsünün telefonu</div><div class="phone"><div class="hd"><div class="hdrow"><span id="sB"></span><span>9:41</span></div><div class="prog"><i id="pB"></i></div></div><div class="bd" id="bB"></div><div class="ft" id="fB"></div></div></section>
+  </div>
+  <p class="note">Simülasyondur. Sürücü ve poliçe bilgileri her seferinde rastgele seçilen sentetik test verileridir; gerçek kişi ya da poliçeye ait değildir. · <a href="#" id="reset">Yeni senaryo ile baştan başla</a></p>
+</div>
 
-<style>
-.top{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
-.top h1{font-size:clamp(28px,4vw,44px)}
-.top p{margin:6px 0 0;color:#c9d3e0;max-width:62ch}
-.tag{display:inline-block;background:var(--bordo);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
-</style>
-<header class="top">
-  <div>
-    <h1>Dijital kaza tutanağı</h1>
-    <p>Maddi hasarlı kazada iki sürücünün tutanağı telefondan, yaklaşık 5 dakikada tamamlaması için tasarlanan uygulamanın tıklanabilir prototipi.</p>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Kaza tespit tutanağı">
+  <div class="ovbox">
+    <div class="ovbar"><b>Kaza tespit tutanağı</b><button class="btn ghost" id="ovClose">Kapat</button><button class="btn" id="ovPdf">PDF indir</button></div>
+    <div id="doc"></div>
   </div>
-  <span class="tag">Bitirme Çalışması I · prototip</span>
-</header>
-
-<style>
-.wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,56px);max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.side{order:2}}
-.side h2{font-size:22px;margin-bottom:12px}
-.steps{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:6px}
-.steps button{width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:10px 12px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink)}
-.steps button[aria-current=step]{background:var(--soft);border-color:var(--bordo)}
-.steps .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:600;font-size:14px}
-.steps button[aria-current=step] .n{background:var(--bordo);color:#fff}
-.steps .done .n{background:var(--ok);color:#fff}
-.steps small{display:block;color:var(--mut);font-size:13px}
-.clock{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
-.clock b{font:700 40px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
-.bar{height:10px;border-radius:6px;background:var(--line);margin:10px 0 6px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
-.legend{font-size:14px;color:var(--mut);display:grid;gap:8px}
-.legend span{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:600;font-size:13px;margin-right:6px}
-.real{background:#dcefdc;color:#14532d}.sim{background:#fde8b4;color:#6b4a00}
-</style>
-<div class="wrap">
-<aside class="side">
-  <div class="clock" aria-live="polite">
-    <div style="color:var(--mut);font-size:14px">Tutanak süresi · hedef ≤ 05:00</div>
-    <b id="clk">00:00</b>
-    <div class="bar"><i id="clkbar"></i></div>
-    <div id="clknote" style="font-size:14px;color:var(--mut)">"Yeni tutanak" ile başlar, iki taraf onayında durur.</div>
-  </div>
-  <h2>Akış</h2>
-  <ol class="steps" id="steps"></ol>
-  <div class="legend">
-    <div><span class="real">Gerçek</span>Poliçe bilgileri gerçek bir poliçeden yapay zekâyla çıkarıldı (kişisel veriler gizlendi).</div>
-    <div><span class="sim">Simülasyon</span>QR, ses kaydı ve onay adımları örnek verilerle gösteriliyor.</div>
-  </div>
-</aside>
-
-<style>
-.stage{display:grid;place-items:start center}
-.phone{width:min(390px,100%);height:min(800px,calc(100dvh - 40px));min-height:640px;background:#0b0f16;border-radius:46px;padding:12px;box-shadow:0 30px 60px -20px rgba(17,39,63,.45),inset 0 0 0 2px #2b3442}
-.scr{height:100%;background:#f6f7f9;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;color:#11273f;color-scheme:light}
-.sb{display:flex;justify-content:space-between;padding:12px 26px 4px;font:600 14px Inter,sans-serif}
-.sb .isl{width:96px;height:26px;background:#0b0f16;border-radius:20px;margin-top:-4px}
-.ah{display:flex;align-items:center;gap:10px;padding:8px 18px 12px;border-bottom:1px solid #e3e6eb;background:#fff}
-.ah button{border:0;background:#eef0f3;border-radius:10px;width:40px;height:40px;font-size:20px;color:#11273f}
-.ah h3{font-size:19px;flex:1}
-.ah .st{font-size:13px;color:#5b6676}
-.body{flex:1;overflow-y:auto;padding:16px 16px 20px;display:grid;gap:12px;align-content:start}
-.foot{padding:12px 16px 18px;background:#fff;border-top:1px solid #e3e6eb;display:grid;gap:8px}
-.btn{border:0;border-radius:14px;min-height:52px;padding:12px 16px;font-weight:600;font-size:16px;background:#8a2432;color:#fff;width:100%}
-.btn.sec{background:#eef0f3;color:#11273f}
-.btn.navy{background:#11273f}
-.btn:disabled{opacity:.45;cursor:default}
-.card{background:#fff;border:1px solid #e3e6eb;border-radius:16px;padding:14px}
-.card h4{margin:0 0 8px;font:600 15px Inter,sans-serif;color:#11273f}
-.muted{color:#5b6676;font-size:14px}
-.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f1f4;font-size:14px}
-.row:last-child{border:0}
-.row span:first-child{color:#5b6676}
-.row span:last-child{text-align:right;font-weight:500}
-.ok{color:#1f7a3a}.bad{color:#b42318}
-.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px}
-.pill-real{background:#dcefdc;color:#14532d}.pill-sim{background:#fde8b4;color:#6b4a00}
-.warn{background:#fff6dc;border:1px solid #f2c94c;border-radius:12px;padding:10px 12px;font-size:14px}
-.fld{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:2px solid #f2c94c;border-radius:10px;background:#fffdf5;color:#11273f}
-.prog{display:grid;gap:8px}
-.prog div{display:flex;gap:10px;align-items:center;font-size:15px}
-.prog i{width:22px;height:22px;border-radius:50%;border:3px solid #d1d5db;flex:none}
-.prog .on i{border-color:#8a2432;border-right-color:transparent;animation:spin .8s linear infinite}
-.prog .fin i{border-color:#1f7a3a;background:#1f7a3a}
-@keyframes spin{to{transform:rotate(360deg)}}
-.hero{background:#11273f;color:#fff;border-radius:20px;padding:20px}
-.hero p{color:#c9d3e0;margin:6px 0 0;font-size:15px}
-.qr{display:grid;place-items:center;background:#fff;border-radius:16px;padding:16px;border:1px solid #e3e6eb}
-.qr #qrbox{width:200px;height:200px;display:grid;place-items:center}
-.code{font:700 30px/1 "Inter Tight",sans-serif;letter-spacing:.12em;text-align:center;margin-top:8px}
-.wave{display:flex;gap:4px;align-items:center;justify-content:center;height:56px}
-.wave b{width:5px;border-radius:3px;background:#8a2432;height:10px}
-.wave.rec b{animation:wv .9s ease-in-out infinite}
-@keyframes wv{50%{height:46px}}
-.quote{background:#f6f7f9;border-radius:12px;padding:10px 12px;font-size:14px}
-.formal{background:#eef6ee;border-left:4px solid #1f7a3a;border-radius:8px;padding:10px 12px;font-size:14px}
-.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:8px 0}
-.chk input{width:22px;height:22px;flex:none;accent-color:#8a2432}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px;color:#11273f}
-.seg button[aria-pressed=true]{background:#11273f;color:#fff;border-color:#11273f}
-.k svg{width:100%;height:auto;display:block;border-radius:12px}
-.tut{font-size:13px}
-.tut .sec{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid #f0f1f4}
-.tut .sec:last-child{border:0}
-.tut .no{width:24px;height:24px;border-radius:6px;background:#11273f;color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px}
-.tow{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.done-hero{background:#1f7a3a;color:#fff;border-radius:20px;padding:18px}
-</style>
-<section class="stage">
-  <div class="phone" role="region" aria-label="Uygulama ekranı">
-    <div class="scr">
-      <div class="sb"><span id="time">09:41</span><span class="isl"></span><span>5G ▮▮▮</span></div>
-      <div class="ah"><button id="back" aria-label="Geri">‹</button><h3 id="ttl"></h3><span class="st" id="stp"></span></div>
-      <div class="body" id="body"></div>
-      <div class="foot" id="foot"></div>
-    </div>
-  </div>
-</section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
-{
-const STEPS=[
-  ["Başlangıç","Kaza anı, ana ekran"],
-  ["Poliçe yükleme","Bilgiler otomatik dolar"],
-  ["QR eşleşme","Karşı sürücüyle bağlan"],
-  ["Sesli beyan","Anlatımlar karşılaştırılır"],
-  ["Kroki","Kaza tipine göre çizilir"],
-  ["Tutanak ve onay","12 madde, iki taraf onayı"],
-  ["Yol yardım","Tek tuşla çağır"]];
-// Gerçek çıktı: data/processed/kaza_oturumu.json (maskeli)
-const A={ad:"S*** A",tc:"***********",plaka:"34 ** ***",arac:"TOGG T10X V2 RWD Uzun Menzil",vin:"NL1**************",tarz:"Otomobil",sirket:null,acente:"*****",police:"********",bas:"25.03.2026",bit:"25.03.2027"};
-const B={ad:"S*** B",tc:null,plaka:"34 *** ***",arac:"Renault Clio Icon 1.0 TCe X-Tronic",vin:"VF1**************",tarz:"Otomobil",sirket:"Hepiyi Sigorta A.Ş.",acente:"******",police:"***************",bas:"31.03.2024",bit:"31.03.2025"};
-const S={step:0,max:0,t0:null,tEnd:null,ext:0,sirketA:"",paired:false,code:"",exp:120,recA:0,recB:0,formal:false,viol:true,bRed:false,kroki:0,okA:false,okB:false,tow:0,timers:[]};
+/* ---------- sentetik veri ---------- */
+const POL=[{"d": "police_01.pdf", "ad": "ZEYNEP ÜNAL", "tc": "*******2932", "pl": "73RR834", "ar": "TOGG T10X V2 RWD Uzun Menzil", "sa": "NL10064F28H4982T3", "ta": "Otomobil", "si": "Kartal Deneme Sigorta A.Ş.", "ac": "858873", "po": "71755979732", "bs": "13.05.2025", "bt": "13.05.2026", "ak": false, "tara": false}, {"d": "police_02.pdf", "ad": "ERDEM BOZKURT", "tc": "*******4826", "pl": "56YBJ334", "ar": "FORD Transit Custom 320L", "sa": "NM0VUACK680NT8698", "ta": "Kamyonet", "si": "Defne Kurgu Sigorta A.Ş.", "ac": "723818", "po": "72862178432", "bs": "25.03.2026", "bt": "25.03.2027", "ak": true, "tara": false}, {"d": "police_03.pdf", "ad": "ZEYNEP TEKİN", "tc": "575*****040", "pl": "76U8279", "ar": "TOGG T10X V2 RWD Uzun Menzil", "sa": "NL1FNSHCUZKAX8JR7", "ta": "Otomobil", "si": "Yıldız Deneme Sigorta A.Ş.", "ac": "702030", "po": "41181681872", "bs": "04.03.2026", "bt": "04.03.2027", "ak": true, "tara": false}, {"d": "police_04.pdf", "ad": "AYŞE ŞAHİN", "tc": "*******8792", "pl": "26FBV567", "ar": "DACIA Duster 1.0 ECO-G Comfort", "sa": "UU1XH86LKP4Y6RE2C", "ta": "Otomobil", "si": "Kartal Deneme Sigorta A.Ş.", "ac": "198687", "po": "96577360853", "bs": "19.10.2026", "bt": "19.10.2027", "ak": true, "tara": false}, {"d": "police_05.pdf", "ad": "ERDEM YILDIZ", "tc": "*******4226", "pl": "12VK427", "ar": "FIAT Egea Sedan 1.4 Fire Easy", "sa": "NM483V6MX75HUGPRA", "ta": "Otomobil", "si": "Ilgaz Deneme Sigorta A.Ş.", "ac": "370046", "po": "25120699355", "bs": "28.01.2025", "bt": "28.01.2026", "ak": false, "tara": false}, {"d": "police_06.pdf", "ad": "KAAN TURAN", "tc": "494*****494", "pl": "02IN998", "ar": "FORD Transit Custom 320L", "sa": "NM0DZMG9XUEVXLTTE", "ta": "Kamyonet", "si": "Kartal Deneme Sigorta A.Ş.", "ac": "247651", "po": "38763394171", "bs": "09.04.2025", "bt": "09.04.2026", "ak": false, "tara": false}, {"d": "police_07.pdf", "ad": "BARIŞ ARSLAN", "tc": "745*****438", "pl": "55ELN403", "ar": "VOLKSWAGEN Golf 1.0 eTSI Life", "sa": "WVWXBYNDHLHHCJZWB", "ta": "Otomobil", "si": "Toros Örnek Sigorta A.Ş.", "ac": "695779", "po": "22022601016", "bs": "08.03.2026", "bt": "08.03.2027", "ak": true, "tara": false}, {"d": "police_09.pdf", "ad": "ELİF KESKİN", "tc": "*******0612", "pl": "70LE407", "ar": "HONDA PCX 125", "sa": "JH2L9GFK1YTWCNLVV", "ta": "Motosiklet", "si": "Çınar Kurgu Sigorta A.Ş.", "ac": "680248", "po": "49069920653", "bs": "13.09.2026", "bt": "13.09.2027", "ak": true, "tara": true}, {"d": "police_10.pdf", "ad": "NUR KESKİN", "tc": "151*****964", "pl": "59LCC807", "ar": "FIAT Egea Sedan 1.4 Fire Easy", "sa": "NM4X8GE1TWHZ78HSZ", "ta": "Otomobil", "si": "Mavi Test Sigorta A.Ş.", "ac": "279191", "po": "93439678815", "bs": "16.11.2025", "bt": "16.11.2026", "ak": false, "tara": false}, {"d": "police_11.pdf", "ad": "CEM ÇETİN", "tc": "*******6928", "pl": "72I4818", "ar": "TOYOTA Corolla 1.5 Dream", "sa": "NMTJ4UYHXU5TKURYK", "ta": "Otomobil", "si": "Martı Test Sigorta A.Ş.", "ac": "421735", "po": "1725626004", "bs": "11.10.2026", "bt": "11.10.2027", "ak": true, "tara": false}, {"d": "police_12.pdf", "ad": "ERDEM TEKİN", "tc": "983*****282", "pl": "27RI647", "ar": "VOLKSWAGEN Golf 1.0 eTSI Life", "sa": "WVWTJY377YACRHUXB", "ta": "Otomobil", "si": "Boğaz Test Sigorta A.Ş.", "ac": "727069", "po": "73830405862", "bs": "24.07.2026", "bt": "24.07.2027", "ak": true, "tara": true}, {"d": "police_14.pdf", "ad": "DERYA AYDIN", "tc": "572*****916", "pl": "24BFY167", "ar": "FIAT Egea Sedan 1.4 Fire Easy", "sa": "NM4KKJDCUWMJUZJ6L", "ta": "Otomobil", "si": "Toros Örnek Sigorta A.Ş.", "ac": "31418", "po": "31366045157", "bs": "14.07.2026", "bt": "14.07.2027", "ak": true, "tara": false}, {"d": "police_15.pdf", "ad": "ELİF BOZKURT", "tc": "*******1598", "pl": "69NO886", "ar": "HYUNDAI i20 1.4 MPI Jump", "sa": "NLHL9NF44NLSR8P0L", "ta": "Otomobil", "si": "Boğaz Test Sigorta A.Ş.", "ac": "660917", "po": "63310983890", "bs": "13.11.2025", "bt": "13.11.2026", "ak": false, "tara": false}, {"d": "police_18.pdf", "ad": "SİBEL ÇETİN", "tc": "880*****774", "pl": "14MA260", "ar": "VOLKSWAGEN Golf 1.0 eTSI Life", "sa": "WVWXU4BZLH0PEL62H", "ta": "Otomobil", "si": "Çınar Kurgu Sigorta A.Ş.", "ac": "789280", "po": "24922533953", "bs": "26.09.2025", "bt": "26.09.2026", "ak": false, "tara": false}, {"d": "police_19.pdf", "ad": "NUR SEZER", "tc": "470*****362", "pl": "05N6331", "ar": "VOLKSWAGEN Golf 1.0 eTSI Life", "sa": "WVWC7TELS8DZR26FS", "ta": "Otomobil", "si": "Ilgaz Deneme Sigorta A.Ş.", "ac": "708650", "po": "24158591948", "bs": "28.03.2026", "bt": "28.03.2027", "ak": true, "tara": false}, {"d": "police_20.pdf", "ad": "MERVE TEKİN", "tc": "371*****862", "pl": "11YTA675", "ar": "PEUGEOT Partner 1.5 BlueHDi", "sa": "VF3KXM8HJA1F83Y9Z", "ta": "Kamyonet", "si": "Yıldız Deneme Sigorta A.Ş.", "ac": "396565", "po": "33844332427", "bs": "29.04.2025", "bt": "29.04.2026", "ak": false, "tara": false}, {"d": "police_21.pdf", "ad": "CEM ŞAHİN", "tc": "220*****418", "pl": "39OU430", "ar": "PEUGEOT Partner 1.5 BlueHDi", "sa": "VF3K1A5HGRX5E1U55", "ta": "Kamyonet", "si": "Defne Kurgu Sigorta A.Ş.", "ac": "858811", "po": "13617109709", "bs": "17.11.2025", "bt": "17.11.2026", "ak": false, "tara": false}, {"d": "police_22.pdf", "ad": "TOLGA ERDOĞAN", "tc": "*******3208", "pl": "53Z8773", "ar": "TOGG T10X V2 RWD Uzun Menzil", "sa": "NL1NWL4J518DWC9YW", "ta": "Otomobil", "si": "Ilgaz Deneme Sigorta A.Ş.", "ac": "872433", "po": "85723778052", "bs": "12.11.2026", "bt": "12.11.2027", "ak": true, "tara": false}, {"d": "police_23.pdf", "ad": "OĞUZ POLAT", "tc": "769*****564", "pl": "51O9864", "ar": "RENAULT Clio Icon 1.0 TCe X-Tronic", "sa": "VF1M827L49N0BFGHP", "ta": "Otomobil", "si": "Boğaz Test Sigorta A.Ş.", "ac": "104248", "po": "31863039486", "bs": "04.10.2026", "bt": "04.10.2027", "ak": true, "tara": false}, {"d": "police_24.pdf", "ad": "GİZEM TEKİN", "tc": "711*****214", "pl": "58LD58", "ar": "RENAULT Clio Icon 1.0 TCe X-Tronic", "sa": "VF1K56G4JFB64E58D", "ta": "Otomobil", "si": "Toros Örnek Sigorta A.Ş.", "ac": "672397", "po": "34664748995", "bs": "15.03.2026", "bt": "15.03.2027", "ak": true, "tara": true}, {"d": "police_25.pdf", "ad": "BURAK ARSLAN", "tc": "*******9968", "pl": "46JIJ122", "ar": "HYUNDAI i20 1.4 MPI Jump", "sa": "NLHWRM3TCT6V3TP5L", "ta": "Otomobil", "si": "Martı Test Sigorta A.Ş.", "ac": "963165", "po": "82465159856", "bs": "02.01.2025", "bt": "02.01.2026", "ak": false, "tara": false}, {"d": "police_26.pdf", "ad": "GÜL ASLAN", "tc": "754*****056", "pl": "23Z6024", "ar": "OPEL Corsa 1.2 Edition", "sa": "W0LDHY4T1WTAPPDER", "ta": "Otomobil", "si": "Martı Test Sigorta A.Ş.", "ac": "109136", "po": "84517101983", "bs": "13.04.2026", "bt": "13.04.2027", "ak": true, "tara": true}, {"d": "police_27.pdf", "ad": "BARIŞ ŞAHİN", "tc": "*******0486", "pl": "57VEA304", "ar": "HYUNDAI i20 1.4 MPI Jump", "sa": "NLH5ND3WKUL2DE637", "ta": "Otomobil", "si": "Mavi Test Sigorta A.Ş.", "ac": "202004", "po": "63319389477", "bs": "17.03.2026", "bt": "17.03.2027", "ak": true, "tara": false}, {"d": "police_28.pdf", "ad": "NUR ŞAHİN", "tc": "476*****538", "pl": "71YD409", "ar": "VOLKSWAGEN Golf 1.0 eTSI Life", "sa": "WVWNYTFWHER6ZJLKN", "ta": "Otomobil", "si": "Yıldız Deneme Sigorta A.Ş.", "ac": "201341", "po": "65979109857", "bs": "07.01.2026", "bt": "07.01.2027", "ak": true, "tara": false}, {"d": "police_30.pdf", "ad": "BARIŞ BULUT", "tc": "*******4852", "pl": "16N3705", "ar": "FORD Transit Custom 320L", "sa": "NM0FB46DC7K72HZHT", "ta": "Kamyonet", "si": "Çınar Kurgu Sigorta A.Ş.", "ac": "483513", "po": "94306385954", "bs": "07.08.2025", "bt": "07.08.2026", "ak": false, "tara": false}].filter(p=>p.ta==="Otomobil");
+const MADDE={1:"Kırmızı ışık ihlalinde bulunmak",2:"Taşıt giremez işareti bulunan karayoluna girmek",3:"Karşı yönden gelen trafiğin kullandığı yola girmek",4:"Geçme yasağı (sollama yasağı) olan yerde geçiş yapmak",5:"Kavşakta geçiş önceliğine uymamak",6:"Yetkili memurun dur işaretinde geçmek",7:"Aynı istikamette ve aynı şeritte giderken önündeki araca arkadan çarpmak",8:"Sağa dönüş kurallarına uymamak",9:"Sola dönüş kurallarına uymamak",10:"Geri manevra kurallarına uymamak",11:"Geçme (sollama) kurallarına uymamak",12:"Geçiş önceliğine uymamak",13:"Park etme kurallarına uymamak",14:"Duraklama kurallarına uymamak",15:"Kurallara uygun olarak park edilmiş araca çarpmak"};
+const KTIP=["Kavşakta yandan","Arkadan çarpma","Şerit değiştirme"];
+const ILLER=["İstanbul","Ankara","İzmir","Bursa","Kocaeli","Konya","Antalya","Samsun"];
+/* Üç kaza senaryosu. rows: [konu, aynı mı, A ne dedi, B ne dedi]. sug: iki sürücünün aynı söylediği olgudan çıkan öneri. */
+const SC=[
+ {k:0,yer:"Halkalı Cd. – Atatürk Cd. kavşağı, Küçükçekmece / İstanbul",dA:"sağ ön",dB:"sol ön",
+  A:"Kavşakta yeşil ışıkta düz gidiyordum. Sağdan gelen araç kırmızıda geçip sağ ön çamurluğuma çarptı.",
+  B:"Sarı ışıkta kavşaktan geçiyordum, soldan gelen araç hızlıydı, sol önüme vurdu.",
+  B2:"Kırmızı ışıkta geçtim, fark etmedim. Soldan gelen araç sol önüme vurdu.",
+  chA:["Kavşak","A: yeşil ışık","B: kırmızı ışık","Darbe: sağ ön"],chB:["Kavşak","B: sarı ışık","Darbe: sol ön"],chB2:["Kavşak","B: kırmızı ışık","Darbe: sol ön"],
+  rows:a=>[["Kaza yeri",1,"kavşak","kavşak"],["Çarpışma",1,"A'nın sağ önü","B'nin sol önü"],["B'nin ışığı",a,"kırmızı",a?"kırmızı":"sarı"]],
+  sug:a=>a?{arac:"B",m:1,neden:"İki sürücü de B'nin kırmızı ışıkta geçtiğini söyledi."}:null,
+  what:"Ya B de “kırmızıda geçtim” deseydi?"},
+ {k:1,yer:"D-100 Karayolu, Avcılar istikameti / İstanbul",dA:"arka",dB:"ön",
+  A:"Kırmızı ışıkta bekliyordum, arkadan gelen araç durmadı ve arkama çarptı.",
+  B:"Önümdeki araç birden fren yaptı, duramadım ve arkasına çarptım.",
+  chA:["Aynı şerit","A: duruyordu","B arkadan çarptı"],chB:["Aynı şerit","A: ani fren","B arkadan çarptı"],
+  rows:()=>[["Şerit",1,"aynı şerit","aynı şerit"],["Arkadan çarpan",1,"B","B"],["A'nın durumu",0,"duruyordu","ani fren yaptı"]],
+  sug:()=>({arac:"B",m:7,neden:"İki sürücü de B'nin aynı şeritte arkadan çarptığını söyledi. A'nın durumundaki fark bu öneriyi etkilemez."})},
+ {k:2,yer:"TEM Otoyolu, Mahmutbey gişeleri yakını / İstanbul",dA:"sağ yan",dB:"sol ön",
+  A:"Orta şeritte düz gidiyordum. Sağımdaki araç sinyal vermeden şeridime girdi ve sağ yanıma sürttü.",
+  B:"Sola şerit değiştiriyordum, sinyal verdim ama soldaki araç çok hızlı geldi.",
+  chA:["B şerit değiştirdi","Sinyal: yok","Darbe: sağ yan"],chB:["B şerit değiştirdi","Sinyal: var","Darbe: sol ön"],
+  rows:()=>[["Şerit değiştiren",1,"B","B"],["Sinyal",0,"vermedi","verdi"],["Çarpışma",1,"A'nın sağ yanı","B'nin sol önü"]],
+  sug:()=>({arac:"B",m:12,neden:"İki sürücü de şerit değiştirenin B olduğunu söyledi. Sinyal konusundaki fark bu öneriyi etkilemez."})}
+];
+
+/* ---------- yardımcılar ---------- */
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const later=(f,ms)=>{const t=setTimeout(f,ms);S.timers.push(t)};
-const clear=()=>{S.timers.forEach(clearTimeout);S.timers=[]};
-const row=(k,v,cls)=>`<div class="row"><span>${esc(k)}</span><span class="${cls||""}">${v}</span></div>`;
-const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
-
-function go(n){clear();S.step=n;S.max=Math.max(S.max,n);render()}
-
-function steps(){
-  $("steps").innerHTML=STEPS.map((s,i)=>`<li class="${i<S.max||(i===6&&S.tow===2)?"done":""}"><button data-go="${i}" ${i===S.step?'aria-current="step"':""} ${i>S.max?"disabled":""}><span class="n">${i<S.max&&i!==S.step?"✓":i+1}</span><span>${s[0]}<small>${s[1]}</small></span></button></li>`).join("");
-}
-
-const V={
-0(){return{t:"Kaza tutanağı",b:`
-  <div class="hero"><h2 style="font-size:26px">Kaza mı yaptınız?</h2><p>Önce güvenli bir yere geçin, dörtlüleri yakın. Yaralı varsa 112'yi arayın; bu uygulama yalnızca maddi hasarlı kazalar içindir.</p></div>
-  <div class="card"><h4>Tutanakta neler otomatik?</h4>
-    ${row("Sürücü, araç, poliçe bilgisi","Poliçe PDF'inden")}${row("Karşı taraf bilgisi","QR ile")}${row("Kazanın anlatımı","Sesli beyandan")}${row("İhlal kutucuğu önerisi","İki anlatım karşılaştırılarak")}${row("Kroki","Kaza tipinden")}</div>
-  <div class="card"><h4>Kayıtlı poliçem</h4><div class="muted">Henüz poliçe yüklenmedi.</div></div>`,
- f:`<button class="btn" data-act="start">Yeni tutanak başlat</button><button class="btn sec" data-go="6">Sadece yol yardım çağır</button>`}},
-
-1(){
-  const stages=["Poliçe okunuyor","Bilgiler çıkarılıyor","Kontrol ediliyor"];
-  if(S.ext<4){return{t:"Poliçe yükleme",b:`
-    <div class="card"><h4>Trafik sigortası poliçeniz</h4><div class="muted">PDF yükleyin ya da kamerayla tarayın. Bilgiler otomatik doldurulur, siz kontrol edersiniz.</div></div>
-    <label class="card" style="display:grid;gap:6px;text-align:center;border-style:dashed;cursor:pointer" for="pdf"><b>PDF seç</b><span class="muted">Seçilen dosya cihazda kalır; bu demoda örnek poliçe işlenir.</span><input type="file" id="pdf" accept="application/pdf" style="display:none"></label>
-    ${S.ext>0?`<div class="card prog">${stages.map((s,i)=>`<div class="${S.ext>i+1?"fin":S.ext===i+1?"on":""}"><i></i>${s}</div>`).join("")}</div>`:""}`,
-    f:`<button class="btn" data-act="extract" ${S.ext?"disabled":""}>Örnek poliçeyi işle</button>`}}
-  return{t:"Poliçe bilgileri",b:`
-    <div class="card"><h4>Çıkarılan bilgiler <span class="chip pill-real">Gerçek çıktı</span></h4>
-      ${row("Sigortalı",A.ad)}${row("T.C. kimlik",A.tc+" · maskeli")}${row("Plaka",A.plaka)}${row("Marka / model",A.arac)}
-      ${row("Şasi no (VIN)",A.vin+" ✓","ok")}${row("Poliçe no",A.police)}${row("Acente",A.acente)}${row("Geçerlilik",A.bas+" – "+A.bit+" ✓","ok")}</div>
-    <div class="card"><h4>Kontrol etmeniz gereken alan</h4>
-      <div class="warn">Sigorta şirketinin adı poliçenin son sayfasında olduğu için ilk sürümde okunamadı. Sistem tahmin yürütmedi, alanı size sordu.</div>
-      <label class="muted" for="sirket" style="display:block;margin:10px 0 4px">Sigorta şirketi</label>
-      <input class="fld" id="sirket" value="${esc(S.sirketA)}" placeholder="Şirket adını yazın"></div>`,
-    f:`<button class="btn" data-go="2" ${S.sirketA.trim()?"":"disabled"} id="n1">Bilgiler doğru, devam</button><button class="btn sec" data-act="fill">Yeni sürümle doldur</button>`}
-},
-
-2(){
-  if(!S.paired)return{t:"Karşı sürücüyle eşleş",b:`
-    <div class="card"><h4>Karşı sürücü bu kodu okutsun <span class="chip pill-sim">Simülasyon</span></h4><div class="muted">Kod tek kullanımlık ve 2 dakika geçerli. Okutamazsa 6 haneli kodu girer.</div></div>
-    <div class="qr"><div id="qrbox" aria-label="Eşleşme karekodu"></div><div class="code">${S.code}</div><div class="muted" id="exp">Geçerlilik: ${fmt(S.exp)}</div></div>`,
-    f:`<button class="btn" data-act="pair">B sürücüsü kodu okuttu</button>`};
-  const old=true;
-  return{t:"Eşleşme tamam",b:`
-    <div class="card"><h4>B aracı bağlandı <span class="chip pill-real">Gerçek çıktı</span></h4>
-      ${row("Sigortalı",B.ad)}${row("T.C. kimlik","çıkarılamadı (poliçede maskeli)","bad")}${row("Plaka",B.plaka)}${row("Marka / model",B.arac)}${row("Şasi no (VIN)",B.vin+" ✓","ok")}${row("Sigorta şirketi",B.sirket)}${row("Poliçe no",B.police)}${row("Geçerlilik",B.bas+" – "+B.bit,"bad")}</div>
-    <div class="warn"><b>Poliçe süresi dolmuş görünüyor.</b> Gerçek kullanımda tutanak tutulamaz, polis çağrılmalıdır. Bu demo, geliştirme/test modunda devam ediyor.</div>
-    <div class="card"><h4>Eşleşme kaydı</h4>${row("Oturum","#"+S.code.replace(/\D/g,""))}${row("Gizlilik","Bu kaydı yalnızca iki sürücü görebilir")}</div>`,
-    f:`<button class="btn" data-go="3">Beyanlara geç</button>`}
-},
-
-3(){
-  const qa="Kavşakta yeşil ışıkta düz gidiyordum. Sağdan gelen araç kırmızıda geçip benim sağ ön çamurluğuma çarptı.";
-  const qb=S.bRed?"Evet, kırmızıda geçtim, fark etmedim. Karşıdaki araç sol önüme vurdu.":"Ben sarı ışıkta geçiyordum, karşıdaki araç hızlı geldi ve sol önüme vurdu.";
-  const rec=(who,st,q)=>`<div class="card"><h4>${who} sürücüsü <span class="chip pill-sim">Simülasyon</span></h4>
-     <div class="wave ${st===1?"rec":""}">${"<b></b>".repeat(16)}</div>
-     ${st===2?`<div class="quote">“${q}”</div>`:`<button class="btn ${st===1?"sec":"navy"}" data-act="rec${who}" ${st===1?"disabled":""}>${st===1?"Dinleniyor…":"● Konuşarak anlat"}</button>`}</div>`;
-  let b=rec("A",S.recA,qa)+rec("B",S.recB,qb);
-  if(S.formal){
-    const same=`<span class="chip pill-real">Aynı</span>`, diff=`<span class="chip" style="background:#fde2e1;color:#8a2432">Farklı</span>`;
-    const cmp=(k,a,bb,ok)=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#11273f">${k}</b>${ok?same:diff}</div><div class="muted" style="margin-top:2px">A: ${a}<br>B: ${bb}</div></div>`;
-    b+=`<div class="card"><h4>İki sürücü ne diyor?</h4>
-      ${cmp("Kaza yeri","kavşak","kavşak",true)}
-      ${cmp("Çarpışma yeri","A'nın sağ önü","B'nin sol önü",true)}
-      ${cmp("B'nin ışığı","kırmızı",S.bRed?"kırmızı":"sarı",S.bRed)}</div>`;
-    b+=S.bRed
-      ?`<div class="card"><h4>Öneri</h4><label class="chk"><input type="checkbox" id="viol" ${S.viol?"checked":""}><span>B aracı: <b>Kırmızı ışıkta geçmek</b> (7. bölüm, 1. madde)<br><span class="muted">İki sürücü de aynı şeyi söylediği için önerildi. Sürücüler onaylamadan tutanağa yazılmaz.</span></span></label></div>`
-      :`<div class="warn"><b>Işık konusunda farklı şeyler söylüyorsunuz.</b> Sistem taraf tutmaz ve bu konuda kutu önermez; isterseniz kendiniz işaretlersiniz.</div>
-        <button class="btn sec" data-act="bred" style="margin-top:10px">Ya B de “kırmızıda geçtim” deseydi?</button>`;
-  }
-  return{t:"Kazayı anlatın",b,f:S.formal?`<button class="btn" data-go="4">Krokiye geç</button>`:`<button class="btn" data-act="formal" ${S.recA===2&&S.recB===2?"":"disabled"}>Anlatımları karşılaştır</button>`}
-},
-
-4(){
-  const P=["Kavşakta yandan","Arkadan çarpma","Şerit değiştirme"];
-  return{t:"Kaza krokisi",b:`
-    <div class="card"><h4>Kaza tipi <span class="chip pill-real">Anlatımdan seçildi</span></h4><div class="seg">${P.map((p,i)=>`<button data-k="${i}" aria-pressed="${S.kroki===i}">${p}</button>`).join("")}</div></div>
-    <div class="card k">${kroki(S.kroki)}</div>
-    <div class="card">${row("Konum","İstanbul · GPS (örnek)")}${row("A ilk darbe",["Sağ ön","Ön","Sol ön"][S.kroki])}${row("B ilk darbe",["Sol ön","Arka","Sağ yan"][S.kroki])}</div>`,
-    f:`<button class="btn" data-go="5">Tutanağı oluştur</button>`}
-},
-
-5(){
-  const now=new Date();const d=now.toLocaleDateString("tr-TR"),h=now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
-  const secs=[["Kaza tarihi ve saati",d+" · "+h],["Kaza yeri","İstanbul · GPS konumu (örnek)"],["Görgü tanıkları","Yok"],["Sürücü bilgileri","A: "+A.ad+" · B: "+B.ad],["Araç bilgileri","A: "+A.plaka+" "+A.arac+" · B: "+B.plaka+" "+B.arac],["Trafik sigortası","A: "+(S.sirketA||"—")+" "+A.police+" · B: "+B.sirket+" "+B.police],["İhlal maddeleri",S.bRed&&S.viol?"B: kırmızı ışıkta geçmek":"Sürücüler işaretleyecek"],["Yeşil kart","Yok"],["İlk darbe yeri","A: "+["sağ ön","ön","sol ön"][S.kroki]+" · B: "+["sol ön","arka","sağ yan"][S.kroki]],["Kroki",["Kavşakta yandan","Arkadan çarpma","Şerit değiştirme"][S.kroki]],["Sürücü görüşleri","İki sürücünün anlatımı"],["İmza / onay",(S.okA?"A ✓ ":"A bekliyor ")+(S.okB?"B ✓":"B bekliyor")]];
-  const both=S.okA&&S.okB;
-  return{t:"Kaza tespit tutanağı",b:`
-    ${both?`<div class="done-hero"><h2 style="font-size:22px">Tutanak onaylandı</h2><div style="margin-top:4px">Süre: <b>${fmt((S.tEnd-S.t0)/1000)}</b> · iki onay zaman damgasıyla kaydedildi. PDF oluşturuldu, sigorta şirketlerine iletilmeye hazır.</div></div>`:""}
-    <div class="card tut"><h4>12 maddelik standart tutanak <span class="chip pill-sim">Önizleme</span></h4>${secs.map((s,i)=>`<div class="sec"><span class="no">${i+1}</span><span><b>${esc(s[0])}</b><br><span class="muted">${esc(s[1])}</span></span></div>`).join("")}</div>`,
-    f:both?`<button class="btn" data-go="6">Araç yürümüyor mu? Yol yardım</button>`:`<button class="btn" data-act="okA" ${S.okA?"disabled":""}>${S.okA?"A onayladı ✓":"A olarak onayla"}</button><button class="btn navy" data-act="okB" ${S.okA&&!S.okB?"":"disabled"}>B sürücüsü onayladı</button>`}
-},
-
-6(){
-  return{t:"Yol yardım",b:`
-    <div class="card"><h4>Aracınız yürümüyor mu? <span class="chip pill-sim">Simülasyon</span></h4><div class="muted">Konumunuz paylaşılır ve poliçenizdeki yol yardım hattı aranır.</div></div>
-    ${S.tow===1?`<div class="card prog"><div class="on"><i></i>Konum paylaşılıyor…</div></div>`:""}
-    ${S.tow===2?`<div class="done-hero"><h2 style="font-size:20px">Yol yardım aranıyor</h2><div style="margin-top:4px">Konumunuz iletildi (simülasyon).</div></div>`:""}`,
-    f:S.tow===2?`<button class="btn sec" data-act="reset">Baştan başlat</button>`:`<button class="btn" data-act="tow" ${S.tow?"disabled":""}>Yol yardımı çağır</button>`}
-}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(n)=>Array.from({length:n},()=>Math.floor(Math.random()*10)).join("");
+const title=s=>s.toLocaleLowerCase("tr").replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toLocaleUpperCase("tr"));
+const plaka=p=>p.replace(/^(\d{2})([A-Z]+)(\d+)$/,"$1 $2 $3");
+const sasi=s=>s.slice(0,3)+"•••••••••••"+s.slice(-3);
+const tarih=s=>{const[d,m,y]=s.split(".");return new Date(+y,+m-1,+d)};
+const gecerli=p=>{const t=new Date();t.setHours(0,0,0,0);return tarih(p.bs)<=t&&t<=tarih(p.bt)};
+const mm=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+const row=(k,v)=>`<div class="row"><span>${k}</span><b>${v}</b></div>`;
+const other=s=>s==="A"?"B":"A";
+const ico={
+ warn:`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8a2432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>`,
+ mic:`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`,
+ ok:`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>`,
+ up:`<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8a2432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>`,
+ pdf:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>`};
 
 function kroki(i){
   const car=(x,y,r,c,l)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-17" y="-30" width="34" height="60" rx="9" fill="${c}"/><rect x="-12" y="-18" width="24" height="13" rx="3" fill="#cfe3f5"/><rect x="-12" y="12" width="24" height="9" rx="3" fill="#cfe3f5" opacity=".7"/><text x="0" y="5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="Inter,sans-serif" transform="rotate(${-r})">${l}</text></g>`;
@@ -276,60 +234,263 @@ function kroki(i){
   return `<svg viewBox="0 0 320 260" role="img" aria-label="Kaza krokisi">${defs}${road}${scene}</svg>`;
 }
 
+
+/* ---------- durum ---------- */
+function yeniSurucu(p){return{ad:title(p.ad),tc:p.tc,ehl:rnd(6),sinif:"B",il:pick(ILLER),tel:"05"+rnd(2)+" ••• •• "+rnd(2)}}
+function fresh(){
+  const aktif=POL.filter(gecerli);
+  const pA=pick(aktif.length?aktif:POL); let pB=pick(POL); while(pB===pA) pB=pick(POL);
+  const sc=Math.floor(Math.random()*SC.length);
+  const yeni=()=>({scr:"start",filled:false,pol:0,rec:0,ok:false,typed:0});
+  return{sc,agree:false,acc:false,kroki:SC[sc].k,code:rnd(6),pol:{A:pA,B:pB},drv:{A:yeniSurucu(pA),B:yeniSurucu(pB)},
+    A:yeni(),B:yeni(),paired:false,joint:null,t0:null,t1:null,when:null,tab:"A"};
+}
+let S=fresh(),timers=[],busy=0,auto=null;
+const later=(f,ms)=>{busy++;timers.push(setTimeout(()=>{busy--;f()},ms))};
+const scn=()=>SC[S.sc];
+const curSug=()=>scn().sug(S.agree);
+const quoteB=()=>S.agree&&scn().B2?scn().B2:scn().B;
+const chipsB=()=>S.agree&&scn().chB2?scn().chB2:scn().chB;
+
+const STEP={start:0,drv:1,pol:2,talk:3,pair:4,cmp:4,kroki:5,sum:6,gen:6,done:6};
+const STEPN=["","Sürücü bilgileri","Poliçe","Anlatım","Eşleşme","Kroki","Onay"];
+
+/* ---------- ekranlar ---------- */
+function screen(s){
+  const P=S[s],d=S.drv[s],p=S.pol[s],o=other(s),sc=scn();
+  const scr=S.joint||P.scr;
+  switch(scr){
+  case "start": return{h:`<div class="hero">${ico.warn}</div><h2>Kaza mı yaptınız?</h2>
+      <p class="lead">Önce güvenli bir yere geçin, dörtlüleri yakın. Yaralı varsa hemen 112'yi arayın.</p>
+      <ul class="checks"><li>Bilgileriniz ve poliçeniz bir kez girilir</li><li>Kazayı konuşarak anlatırsınız</li><li>Karşı sürücüyle kodla eşleşirsiniz</li><li>Tutanak iki onayla PDF olarak çıkar</li></ul>`,
+    f:`<button class="btn" data-a="start">Tutanağa başla</button>`};
+  case "drv": {
+    const v=x=>P.filled?x:"";
+    return{h:`<h2>Sürücü bilgileri</h2><p class="lead">Tutanağın 4. bölümü. Bir kez girilir, sonraki kullanımlarda hazır gelir.</p>
+      <div class="fields">
+        <div class="fld"><label>Adı soyadı</label><div>${v(d.ad)}</div></div>
+        <div class="fld"><label>T.C. kimlik no</label><div>${v(d.tc+"  (maskeli)")}</div></div>
+        <div class="fld two"><div class="fld"><label>Sürücü belge no</label><div>${v(d.ehl)}</div></div><div class="fld"><label>Sınıfı</label><div>${v(d.sinif)}</div></div></div>
+        <div class="fld two"><div class="fld"><label>Verildiği il</label><div>${v(d.il)}</div></div><div class="fld"><label>Telefon</label><div>${v(d.tel)}</div></div></div>
+      </div>`,
+     f:P.filled?`<button class="btn" data-a="drvNext">Devam</button>`:`<button class="btn" data-a="fill">Örnek bilgilerle doldur</button>`};}
+  case "pol": {
+    if(P.pol===0) return{h:`<h2>Poliçe</h2><p class="lead">Trafik sigortası poliçenizin PDF'ini ya da fotoğrafını ekleyin.</p><div class="drop">${ico.up}<b>Poliçe yükle</b>PDF, JPG ya da PNG</div>`,
+      f:`<button class="btn" data-a="pol">Örnek poliçe yükle</button>`};
+    if(P.pol===1) return{h:`<div class="center"><div class="spin"></div><b>${p.d} okunuyor…</b><p class="lead" style="margin-top:6px">${p.tara?"Taranmış belge: önce metin tanınıyor, sonra alanlar çıkarılıyor":"Yapay zekâ alanları çıkarıyor, kurallar kontrol ediyor"}</p></div>`,f:``};
+    const ok=gecerli(p);
+    return{h:`<h2>Poliçe okundu</h2><div class="file">${ico.pdf}${p.d} · sentetik test poliçesi</div>
+      <div class="rows">${row("Sigortalı",title(p.ad))}${row("Plaka",plaka(p.pl))}${row("Araç",p.ar)}${row("Şasi no",sasi(p.sa))}${row("Şirket",p.si)}${row("Poliçe no",p.po)}${row("Geçerlilik",p.bs+" – "+p.bt)}
+      <div class="row"><span>Durum</span><b><span class="badge ${ok?"ok":"bad"}">${ok?"Geçerli":"Süresi dolmuş"}</span></b></div></div>
+      ${ok?`<div class="msg ok">Şasi numarası ve tarihler kontrol edildi. Sigortalı ile sürücü aynı kişi.</div>`:`<div class="msg bad">Poliçenin süresi dolmuş görünüyor. Uygulama sizi uyarır; bilgiler yine tutanağa eklenir.</div>`}`,
+     f:`<button class="btn" data-a="polNext">Devam</button>`};}
+  case "talk": {
+    const q=s==="A"?sc.A:quoteB(), ch=s==="A"?sc.chA:chipsB();
+    return{h:`<h2>Kazayı anlatın</h2><p class="lead">Mikrofona dokunup kazayı kendi ağzınızdan anlatın. Karşı sürücü kendi telefonundan ayrıca anlatır.</p>
+      <div class="talk"><button class="mic ${P.rec===1?"rec":P.rec===2?"done":""}" data-a="rec" ${P.rec?"disabled":""} aria-label="Konuşarak anlat">${P.rec===2?ico.ok:ico.mic}</button>
+      ${P.rec===1?`<div class="wave">${"<i></i>".repeat(9)}</div><small style="color:var(--mut)">Dinleniyor…</small>`:P.rec===0?`<small style="color:var(--mut)">Dokunun ve konuşun</small>`:""}
+      ${P.rec===2?`<div class="quote">“${q}”</div><div class="small">Yapay zekâ anlatımdan şunları çıkardı:</div><div class="chips">${ch.map(c=>`<span class="chip">${c}</span>`).join("")}</div>`:""}</div>`,
+     f:P.rec===2?`<button class="btn" data-a="talkNext">Devam</button>`:`<div class="wait">Anlatım bekleniyor</div>`};}
+  case "pair":
+    if(s==="A") return{h:`<h2>Karşı sürücüyle eşleşin</h2><p class="lead">B sürücüsü bu QR'ı okutsun ya da kodu kendi telefonuna girsin.</p>
+      <div class="qr"><div class="box" id="qrA"></div></div><div class="code">${S.code.slice(0,3)} ${S.code.slice(3)}</div><div class="sub">2 dakika geçerli · tek kullanımlık</div>`,
+      f:`<div class="wait"><div class="spin sm"></div>B sürücüsünün katılması bekleniyor</div>`};
+    return{h:`<h2>Karşı sürücüyle eşleşin</h2><p class="lead">A sürücüsünün ekranındaki QR'ı okutun ya da 6 haneli kodu girin.</p>
+      <div class="digits">${S.code.split("").map((c,i)=>`<span class="${i<P.typed?"f":""}">${i<P.typed?c:""}</span>`).join("")}</div>
+      ${S.A.scr==="pair"?"":`<p class="sub" style="margin-top:12px">A sürücüsü kodu gösterdiğinde girebilirsiniz.</p>`}`,
+     f:P.typed?`<div class="wait"><div class="spin sm"></div>Bağlanıyor…</div>`:`<button class="btn" data-a="join" ${S.A.scr==="pair"?"":"disabled"}>QR okut / kodu gir</button>`};
+  case "cmp": {
+    const od=S.drv[o],op=S.pol[o],ok=gecerli(op),sg=curSug();
+    const tg=v=>`<span class="tag ${v?"same":"diff"}">${v?"Aynı":"Farklı"}</span>`;
+    const rows=sc.rows(S.agree).map(([k,v,a,b])=>`<div class="row"><span>${k}</span>${tg(v)}<div class="who">A: ${a} · B: ${b}</div></div>`).join("");
+    const conflict=sc.rows(S.agree).some(r=>!r[1]);
+    const sugHtml=sg?(s==="A"
+        ?`<label class="sug"><input type="checkbox" data-acc ${S.acc?"checked":""}><span><b>${sg.arac}: ${MADDE[sg.m]}</b> (${sg.m}. madde)<small>${sg.neden} Siz işaretlemeden tutanağa yazılmaz.</small></span></label>`
+        :`<div class="msg ${S.acc?"ok":"warn"}"><b>Öneri: ${sg.arac} – ${sg.m}. madde.</b> ${S.acc?"A sürücüsü işaretledi; son onayı siz de vereceksiniz.":"A sürücüsünün telefonunda işaretlenmeyi bekliyor."}</div>`)
+      :`<div class="msg warn"><b>Bu konuda farklı söylüyorsunuz.</b> Sistem taraf tutmaz ve öneri yapmaz; isterseniz kutucuğu kendiniz işaretlersiniz.</div>`;
+    return{h:`<h2>Eşleşti</h2>
+      <div class="peer"><i style="background:${o==="A"?"var(--navy)":"var(--bordo)"}">${o}</i><div><b>${od.ad}</b> · ${plaka(op.pl)}<br><small>${op.ar} · ${op.si}</small></div><span class="badge ${ok?"ok":"bad"}">${ok?"Geçerli":"Süresi dolmuş"}</span></div>
+      <p class="lead" style="margin-bottom:10px">İki anlatım karşılaştırıldı${conflict?"; farklı noktalar işaretlendi.":"."}</p>
+      <div class="rows cmp">${rows}</div>${sugHtml}
+      ${!sg&&sc.what&&s==="A"?`<div class="center"><button class="link" data-a="agree">${sc.what}</button></div>`:""}`,
+     f:s==="A"?`<button class="btn" data-a="toKroki">Krokiye geç</button>`:`<div class="wait">A sürücüsü devam ettirecek</div>`};}
+  case "kroki":
+    if(s==="A") return{h:`<h2>Kroki</h2><p class="lead">İki anlatımdan çizildi. Tek telefondan düzenlenir, B canlı görür.</p><div class="kroki">${kroki(S.kroki)}</div>
+      <div class="seg">${KTIP.map((n,i)=>`<button data-k="${i}" aria-pressed="${S.kroki===i}">${n}</button>`).join("")}</div>`,
+      f:`<button class="btn" data-a="toSum">Krokiyi onayla</button>`};
+    return{h:`<h2>Kroki</h2><p class="lead"><span class="live">Canlı</span> &nbsp;A sürücüsü krokiyi düzenliyor.</p><div class="kroki">${kroki(S.kroki)}</div><p class="sub" style="margin-top:10px">${KTIP[S.kroki]}</p>`,
+      f:`<div class="wait"><div class="spin sm"></div>A sürücüsünün krokiyi onaylaması bekleniyor</div>`};
+  case "sum": {
+    const sg=curSug(),ih=sg&&S.acc?`${sg.arac}: ${sg.m}. madde`:"İşaretlenmedi";
+    return{h:`<h2>Tutanağı onaylayın</h2><p class="lead">Son kontrol. İki sürücü de onaylayınca tutanak PDF olarak oluşur.</p>
+      <div class="rows">${row("Kaza yeri",sc.yer.split(",")[0])}${row("A aracı",plaka(S.pol.A.pl))}${row("B aracı",plaka(S.pol.B.pl))}${row("Kroki",KTIP[S.kroki])}${row("İhlal kutucuğu",ih)}${row("Karşı sürücü",S[o].ok?"✓ Onayladı":"Bekleniyor")}</div>`,
+     f:P.ok?`<div class="wait"><div class="spin sm"></div>Karşı sürücünün onayı bekleniyor</div>`:`<button class="btn" data-a="approve">Okudum, onaylıyorum</button>`};}
+  case "gen": return{h:`<div class="center"><div class="spin"></div><b>Tutanak oluşturuluyor…</b><p class="lead" style="margin-top:6px">PDF hazırlanıyor, iki telefona gönderiliyor</p></div>`,f:``};
+  case "done": {
+    const t=Math.round((S.t1-S.t0)/1000);
+    return{h:`<div class="center" style="padding-top:10px"><div class="hero" style="margin:8px auto;background:var(--okbg)"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1f7a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+      <h2>Tutanak hazır</h2><div class="big">${mm(t)}</div><p class="lead">İki sürücü onayladı. PDF her iki telefonda.</p></div>
+      <div class="file" style="justify-content:center">${ico.pdf}kaza_tespit_tutanagi.pdf</div>`,
+     f:`<button class="btn" data-a="view">Tutanağı görüntüle</button><button class="btn ghost" data-a="dl">PDF indir</button>`};}
+  }
+}
+
+/* ---------- sıradaki adım (rehber + otomatik oynatma) ---------- */
+function next(){
+  for(const s of["A","B"]){
+    const P=S[s];
+    if(P.scr==="start") return[s,"start",`${s} sürücüsü uygulamayı açıp tutanağa başlasın`];
+    if(P.scr==="drv") return P.filled?[s,"drvNext",`${s} sürücüsü bilgilerini kontrol edip devam etsin`]:[s,"fill",`${s} sürücüsü kendi bilgilerini girsin`];
+    if(P.scr==="pol"){ if(P.pol===0) return[s,"pol",`${s} sürücüsü poliçesini yüklesin`]; if(P.pol===1) return[s,null,"Poliçe okunuyor…"]; return[s,"polNext",`${s} sürücüsü poliçe bilgilerine bakıp devam etsin`]; }
+    if(P.scr==="talk"){ if(P.rec===0) return[s,"rec",`${s} sürücüsü kazayı konuşarak anlatsın`]; if(P.rec===1) return[s,null,`${s} sürücüsü anlatıyor…`]; return[s,"talkNext",`${s} sürücüsü anlatımına bakıp devam etsin`]; }
+  }
+  if(!S.paired) return S.B.typed?["B",null,"Eşleşiyor…"]:["B","join","B sürücüsü, A'nın ekranındaki kodu girerek eşleşsin"];
+  switch(S.joint){
+  case "cmp":
+    if(!curSug()&&scn().what) return["A","agree","Işık konusunda çelişki var, bu yüzden öneri yok. Uzlaşı hâlini görmek için A'daki bağlantıya basın"];
+    if(curSug()&&!S.acc) return["A","acc","Anlatımlar uyuştuğu için öneri geldi. A sürücüsü kutucuğu işaretlesin"];
+    return["A","toKroki","A sürücüsü krokiye geçsin"];
+  case "kroki": return["A","toSum","Kroki tek telefondan düzenlenir, B canlı görür. A onaylasın"];
+  case "sum": return !S.A.ok?["A","approve","A sürücüsü tutanağı onaylasın"]:["B","approve","B sürücüsü tutanağı onaylasın"];
+  case "gen": return[null,null,"Tutanak PDF olarak oluşturuluyor…"];
+  case "done": return["A","view","Tutanak hazır. “Tutanağı görüntüle” ya da “PDF indir”"];
+  }
+}
+
+/* ---------- çizim ---------- */
 function render(){
-  const v=V[S.step]();
-  $("ttl").textContent=v.t;$("stp").textContent=(S.step+1)+"/7";
-  $("body").innerHTML=v.b;$("foot").innerHTML=v.f;$("body").scrollTop=0;
-  $("back").style.visibility=S.step?"visible":"hidden";
-  steps();
-  if(S.step===2&&!S.paired)drawQR();
-  const s=$("sirket");if(s)s.addEventListener("input",e=>{S.sirketA=e.target.value;const n=$("n1");if(n)n.disabled=!S.sirketA.trim()});
-  const vi=$("viol");if(vi)vi.addEventListener("change",e=>S.viol=e.target.checked);
-  const pdf=$("pdf");if(pdf)pdf.addEventListener("change",()=>{if(!S.ext)act("extract")});
+  const [who,a,txt]=next();
+  $("guide").textContent=txt;
+  for(const s of["A","B"]){
+    const v=screen(s),scr=S.joint||S[s].scr;
+    $("b"+s).innerHTML=v.h; $("f"+s).innerHTML=v.f;
+    const st=STEP[scr]; $("s"+s).textContent=st?`Adım ${st}/6 · ${STEPN[st]}`:"";
+    $("p"+s).style.width=(scr==="done"?100:st/6*100)+"%";
+    $("ph"+s).classList.toggle("act",who===s);
+    $("ph"+s).classList.toggle("show",S.tab===s);
+    $("tab"+s).setAttribute("aria-pressed",S.tab===s);
+    $("tab"+s).classList.toggle("need",who===s&&S.tab!==s);
+  }
+  if(who&&a){ const el=$("ph"+who).querySelector(a==="acc"?"[data-acc]":`[data-a="${a}"]`); if(el) (a==="acc"?el.closest(".sug"):el).classList.add("hint"); }
+  const q=$("qrA"); if(q){ if(window.QRCode) new QRCode(q,{text:"kaza-tutanagi://eslesme/"+S.code,width:140,height:140,colorDark:"#11273f"}); else q.textContent="QR"; }
+  $("tm").hidden=!S.t0;
 }
+function tick(){ if(S.t0) $("tm").textContent=mm(Math.round(((S.t1||Date.now())-S.t0)/1000)); }
+setInterval(tick,500);
 
-function drawQR(){
-  const box=$("qrbox");if(!box)return;box.innerHTML="";
-  try{new QRCode(box,{text:"kaza-tutanagi://eslesme/"+S.code,width:200,height:200,colorDark:"#11273f",colorLight:"#ffffff"})}
-  catch(e){box.innerHTML='<div class="muted" style="text-align:center">Karekod burada görünür</div>'}
-  const tick=()=>{if(S.step!==2||S.paired)return;S.exp=Math.max(0,S.exp-1);const e=$("exp");if(e)e.textContent="Geçerlilik: "+fmt(S.exp);if(S.exp)later(tick,1000)};
-  later(tick,1000);
+/* ---------- eylemler ---------- */
+function act(s,a){
+  const P=S[s];
+  switch(a){
+  case "start": P.scr="drv"; S.t0=S.t0||Date.now(); S.when=S.when||new Date(); break;
+  case "fill": P.filled=true; break;
+  case "drvNext": P.scr="pol"; break;
+  case "pol": P.pol=1; later(()=>{P.pol=2;render()},1700); break;
+  case "polNext": P.scr="talk"; break;
+  case "rec": P.rec=1; later(()=>{P.rec=2;render()},1800); break;
+  case "talkNext": P.scr="pair"; if(s==="A"){S.tab="B"} break;
+  case "join": P.typed=1; for(let i=2;i<=6;i++) later(()=>{P.typed=i;render()},(i-1)*140);
+    later(()=>{S.paired=true;S.joint="cmp";S.tab="A";render()},1150); break;
+  case "agree": S.agree=true; S.B.rec=2; break;
+  case "acc": S.acc=!S.acc; break;
+  case "toKroki": S.joint="kroki"; break;
+  case "toSum": S.joint="sum"; break;
+  case "approve": P.ok=true; S.tab=other(s);
+    if(S[other(s)].ok){ S.joint="gen"; later(()=>{S.t1=Date.now();S.joint="done";render();tick()},1500); } break;
+  case "view": openDoc(); return;
+  case "dl": pdfIndir(); return;
+  }
+  render(); tick();
 }
-
-function act(a){
-  if(a==="start"){S.t0=Date.now();S.tEnd=null;go(1)}
-  else if(a==="extract"){S.ext=1;render();later(()=>{S.ext=2;render();later(()=>{S.ext=3;render();later(()=>{S.ext=4;render()},900)},1300)},900)}
-  else if(a==="fill"){S.sirketA="Zurich Sigorta A.Ş.";render()}
-  else if(a==="pair"){S.paired=true;render()}
-  else if(a==="recA"||a==="recB"){const k=a==="recA"?"recA":"recB";S[k]=1;render();later(()=>{S[k]=2;render()},2200)}
-  else if(a==="formal"){S.formal=true;render()}
-  else if(a==="bred"){S.bRed=true;S.viol=true;render()}
-  else if(a==="okA"){S.okA=true;render()}
-  else if(a==="okB"){S.okB=true;S.tEnd=Date.now();render()}
-  else if(a==="tow"){S.tow=1;render();later(()=>{S.tow=2;S.max=6;render()},1600)}
-  else if(a==="reset"){Object.assign(S,{step:0,max:0,t0:null,tEnd:null,ext:0,sirketA:"",paired:false,exp:120,recA:0,recB:0,formal:false,viol:true,bRed:false,kroki:0,okA:false,okB:false,tow:0});S.code=newCode();go(0)}
-}
-
-function newCode(){return String(Math.floor(100000+Math.random()*900000)).replace(/(\d{3})(\d{3})/,"$1 $2")}
-
 document.addEventListener("click",e=>{
-  const g=e.target.closest("[data-go]");if(g&&!g.disabled){go(+g.dataset.go);return}
-  const k=e.target.closest("[data-k]");if(k){S.kroki=+k.dataset.k;render();return}
-  const a=e.target.closest("[data-act]");if(a&&!a.disabled)act(a.dataset.act);
+  const t=e.target.closest("[data-tab]"); if(t){S.tab=t.dataset.tab;render();return}
+  const k=e.target.closest("[data-k]"); if(k){S.kroki=+k.dataset.k;render();return}
+  const b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
+  const side=b.closest("#phA")?"A":b.closest("#phB")?"B":null; if(side) act(side,b.dataset.a);
 });
-$("back").addEventListener("click",()=>{if(S.step)go(S.step-1)});
-document.addEventListener("keydown",e=>{if(e.target.matches("input"))return;if(e.key==="ArrowLeft"&&S.step)go(S.step-1);if(e.key==="ArrowRight"&&S.step<S.max)go(S.step+1)});
+document.addEventListener("change",e=>{ if(e.target.matches("[data-acc]")){S.acc=e.target.checked;render()} });
 
-setInterval(()=>{
-  const n=new Date();$("time").textContent=n.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
-  if(!S.t0)return;const sec=((S.tEnd||Date.now())-S.t0)/1000;
-  $("clk").textContent=fmt(sec);const p=Math.min(100,sec/300*100);const bar=$("clkbar");bar.style.width=p+"%";bar.style.background=sec>300?"#b42318":"#1f7a3a";
-  $("clknote").textContent=S.tEnd?(sec<=300?"Hedefin içinde tamamlandı.":"Hedef aşıldı."):"Süre işliyor…";
-},500);
+/* ---------- otomatik oynat ---------- */
+function stopAuto(){ clearInterval(auto); auto=null; $("play").textContent="▶ Otomatik oynat"; $("play").classList.remove("on"); }
+$("play").onclick=()=>{
+  if(auto){stopAuto();return}
+  if(S.joint==="done") reset();
+  $("play").textContent="⏸ Durdur"; $("play").classList.add("on");
+  auto=setInterval(()=>{
+    if(busy) return;
+    const [s,a]=next(); if(!a) return;
+    S.tab=s;
+    if(a==="view"){ stopAuto(); openDoc(); return; }
+    act(s,a);
+  },1300);
+};
 
-S.code=newCode();
-render();
+/* ---------- tutanak ---------- */
+function docHTML(){
+  const w=S.when||new Date(), tr=w.toLocaleDateString("tr-TR"), saat=w.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+  const on=new Date(S.t1||Date.now()).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const sc=scn(),sg=curSug(),A=S.pol.A,B=S.pol.B,dA=S.drv.A,dB=S.drv.B;
+  const t3=r=>`<table style="table-layout:fixed"><tr><th style="width:30%"></th><th>A aracı</th><th>B aracı</th></tr>`+r.map(([k,a,b])=>`<tr><td><b>${k}</b></td><td>${a}</td><td>${b}</td></tr>`).join("")+`</table>`;
+  const mark=(arac,n)=>sg&&S.acc&&sg.arac===arac&&sg.m===n?"✓":"";
+  const madde=Object.entries(MADDE).map(([n,t])=>`<tr><td style="width:40px;text-align:center"><span class="cb">${mark("A",+n)}</span></td><td style="width:24px;text-align:center">${n}</td><td>${t}</td><td style="width:40px;text-align:center"><span class="cb">${mark("B",+n)}</span></td></tr>`).join("");
+  return `<div class="a4"><div class="wm"><span>SİMÜLASYON · ÖRNEKTİR</span></div>
+  <h3>KARAYOLLARI TRAFİK KAZA TESPİT TUTANAĞI</h3>
+  <div class="st">Maddi hasarlı kazalar için · Dijital Kaza Tutanağı uygulamasıyla oluşturulmuştur</div>
+  <div class="blk"><div class="sec">1–3. KAZA BİLGİLERİ</div>
+  <table><tr><th style="width:18%">Tarih</th><td>${tr}</td><th style="width:18%">Saat</th><td>${saat}</td></tr>
+  <tr><th>Kaza yeri</th><td colspan="3">${sc.yer}</td></tr>
+  <tr><th>Yaralı / ölü</th><td>Yok</td><th>Tanık</th><td>Yok</td></tr></table>
+  </div><div class="blk"><div class="sec">4. SÜRÜCÜ BİLGİLERİ</div>
+  ${t3([["Adı soyadı",dA.ad,dB.ad],["T.C. kimlik no",dA.tc,dB.tc],["Sürücü belge no / sınıf",dA.ehl+" / "+dA.sinif,dB.ehl+" / "+dB.sinif],["Verildiği il",dA.il,dB.il]])}
+  </div><div class="blk"><div class="sec">5. ARAÇ BİLGİLERİ</div>
+  ${t3([["Plaka",plaka(A.pl),plaka(B.pl)],["Marka / model",A.ar,B.ar],["Şasi no",sasi(A.sa),sasi(B.sa)],["Kullanım tarzı",A.ta,B.ta]])}
+  </div><div class="blk"><div class="sec">6. SİGORTA BİLGİLERİ</div>
+  ${t3([["Sigortalı",title(A.ad),title(B.ad)],["Sigorta şirketi",A.si,B.si],["Acente no / poliçe no",A.ac+" / "+A.po,B.ac+" / "+B.po],["Geçerlilik",A.bs+" – "+A.bt+(gecerli(A)?"":" (süresi dolmuş)"),B.bs+" – "+B.bt+(gecerli(B)?"":" (süresi dolmuş)")]])}
+  </div><div class="blk"><div class="sec">7. KAZA DURUMU (sürücülerin onayladığı kutucuklar)</div>
+  <table><tr><th style="text-align:center">A</th><th style="text-align:center">No</th><th>Durum</th><th style="text-align:center">B</th></tr>${madde}</table>
+  </div><div class="blk"><div class="sec">8. İLK DARBE NOKTASI</div>
+  <table><tr><td style="width:30%"><b>Darbe</b></td><td>A: ${sc.dA}</td><td>B: ${sc.dB}</td></tr></table>
+  </div><div class="blk"><div class="sec">9. KAZA KROKİSİ</div>
+  <table><tr><td class="k" style="text-align:center">${kroki(S.kroki)}<div>${KTIP[S.kroki]} · anlatımlardan oluşturuldu, iki sürücü onayladı</div></td></tr></table>
+  </div><div class="blk"><div class="sec">10. SÜRÜCÜLERİN BEYANI</div>
+  <table><tr><th style="width:8%">A</th><td>${sc.A}</td></tr><tr><th>B</th><td>${quoteB()}</td></tr></table>
+  </div><div class="blk"><div class="sec">11. ONAY</div>
+  <table><tr><th style="width:18%">A sürücüsü</th><td>${dA.ad} · dijital onay · ${tr} ${on}</td></tr><tr><th>B sürücüsü</th><td>${dB.ad} · dijital onay · ${tr} ${on}</td></tr></table>
+  </div><div class="foot">Bu belge bir bitirme projesi simülasyonunun örnek çıktısıdır; resmî tutanak değildir. Kişi ve poliçe bilgileri sentetiktir.</div>
+  </div>`;
 }
+function openDoc(){ $("doc").innerHTML=docHTML(); $("ov").classList.add("on"); }
+function svgPng(svg){return new Promise(res=>{
+  const img=new Image(),w=640,h=520;
+  img.onload=()=>{const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))};
+  img.onerror=()=>res(null);
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg.outerHTML.includes("xmlns")?svg.outerHTML:svg.outerHTML.replace("<svg","<svg xmlns=\"http://www.w3.org/2000/svg\""));
+});}
+async function pdfIndir(){
+  if(!window.html2pdf){ openDoc(); window.print(); return; }
+  const b=$("ovPdf"),bd=document.querySelector('[data-a="dl"]');
+  [b,bd].forEach(x=>{if(x){x.disabled=true;x.textContent="Hazırlanıyor…"}});
+  const holder=document.createElement("div");
+  holder.style.cssText="position:absolute;left:0;top:0;width:718px;z-index:-1;background:#fff";
+  holder.innerHTML=docHTML(); document.body.appendChild(holder);
+  for(const svg of holder.querySelectorAll(".k svg")){ const u=await svgPng(svg); if(u){const im=new Image();im.src=u;im.style.width="230px";svg.replaceWith(im);await im.decode().catch(()=>{});} }
+  const a4=holder.firstElementChild; a4.style.width="100%"; a4.style.margin="0"; a4.style.padding="0";
+  const y=window.scrollY; window.scrollTo(0,0);
+  try{
+    await html2pdf().set({margin:[10,10,10,10],filename:"kaza_tespit_tutanagi.pdf",image:{type:"jpeg",quality:.95},
+      html2canvas:{scale:2,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+      pagebreak:{mode:["css"],avoid:".blk"}}).from(a4).save();
+  } finally {
+    holder.remove(); window.scrollTo(0,y);
+    [b,bd].forEach(x=>{if(x){x.disabled=false;x.textContent="PDF indir"}});
+  }
+}
+$("ovClose").onclick=()=>$("ov").classList.remove("on");
+$("ov").onclick=e=>{ if(e.target.id==="ov") $("ov").classList.remove("on"); };
+$("ovPdf").onclick=pdfIndir;
+function reset(){ stopAuto(); timers.forEach(clearTimeout); timers=[]; busy=0; S=fresh(); $("ov").classList.remove("on"); render(); tick(); }
+$("reset").onclick=e=>{e.preventDefault();reset()};
+render();
 </script>
 </body>
 </html>
